@@ -1,2 +1,2 @@
 # edukacja
-Gra edukacyjna dla dzieci. Zrobiona z potrzeby serca stworzenia ciekawego narzędzia do ćwiczeń.
+Gra edukacyjna dla dzieci w szkole podstawowej. Zrobiona z potrzeby ciekawego narzędzia do ćwiczeń dla mojego synka.
