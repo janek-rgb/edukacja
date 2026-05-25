@@ -1,0 +1,2809 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Mistrz Nauki - gra dla Stasia</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; color: #fff; }
+  .app { width: 100%; max-width: 560px; background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 50% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  .title { font-size: 32px; text-align: center; margin-bottom: 4px; font-weight: 800; text-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .subtitle { text-align: center; opacity: 0.9; margin-bottom: 24px; font-size: 14px; }
+  .mascot { font-size: 80px; text-align: center; margin: 20px 0; animation: float 3s ease-in-out infinite; }
+
+  .stats-row { display: flex; gap: 10px; margin-bottom: 20px; }
+  .stat-card { flex: 1; background: rgba(255,255,255,0.15); padding: 14px; border-radius: 14px; text-align: center; }
+  .stat-value { font-size: 24px; font-weight: 700; }
+  .stat-label { font-size: 11px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .menu { display: grid; gap: 12px; }
+  .btn { background: rgba(255,255,255,0.95); color: #4c2a85; border: none; padding: 18px; border-radius: 16px; font-size: 17px; font-weight: 700; cursor: pointer; transition: transform 0.15s; box-shadow: 0 4px 14px rgba(0,0,0,0.15); display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: rgba(255,255,255,0.2); color: #fff; box-shadow: none; }
+  .btn-danger { background: rgba(239,68,68,0.9); color: #fff; }
+  .btn-icon { font-size: 24px; }
+
+  .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; }
+  .badge { background: rgba(255,255,255,0.2); padding: 8px 12px; border-radius: 20px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .badge.chapter { background: rgba(255,215,0,0.25); }
+
+  .progress-bar { width: 100%; height: 8px; background: rgba(255,255,255,0.2); border-radius: 4px; overflow: hidden; margin-bottom: 24px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #ffd700, #ff9500); transition: width 0.4s ease; }
+
+  .question-card { background: rgba(255,255,255,0.95); color: #333; padding: 28px 20px; border-radius: 20px; text-align: center; margin-bottom: 20px; animation: pop 0.4s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+  .question-hint { font-size: 13px; color: #888; margin-top: 8px; }
+  .question-word { font-size: 48px; font-weight: 800; color: #4c2a85; line-height: 1.1; letter-spacing: 2px; word-break: break-word; }
+  .question-clue { font-size: 18px; color: #333; line-height: 1.4; font-weight: 500; padding: 8px 0; }
+  .question-prompt { font-size: 13px; color: #888; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+
+  .answers { display: grid; gap: 12px; }
+  .answers.two { grid-template-columns: 1fr 1fr; }
+  .answer-btn { background: rgba(255,255,255,0.95); color: #4c2a85; border: 3px solid transparent; padding: 22px 18px; border-radius: 16px; font-size: 22px; font-weight: 700; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 14px rgba(0,0,0,0.15); word-break: break-word; }
+  .answer-btn:active { transform: scale(0.95); }
+  .answer-btn:disabled { cursor: default; }
+  .answer-btn.correct { background: #4ade80; color: #fff; border-color: #22c55e; animation: pop 0.3s; }
+  .answer-btn.wrong { background: #ef4444; color: #fff; border-color: #dc2626; animation: shake 0.4s; }
+
+  .feedback { text-align: center; margin-top: 16px; font-size: 16px; font-weight: 600; min-height: 28px; opacity: 0; transition: opacity 0.3s; padding: 0 8px; line-height: 1.4; }
+  .feedback.show { opacity: 1; }
+  .feedback-explanation { font-size: 13px; opacity: 0.9; margin-top: 4px; font-weight: 500; }
+
+  .type-area { background: rgba(255,255,255,0.95); border-radius: 20px; padding: 20px 16px; margin-bottom: 16px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+  .type-input { width: 100%; max-width: 320px; border: 4px solid #cbd5e1; border-radius: 16px; padding: 16px; font-size: 32px; font-weight: 800; text-align: center; color: #4c2a85; background: #fafafa; transition: border-color 0.2s; text-transform: lowercase; }
+  .type-input:focus { outline: none; border-color: #667eea; background: #fff; }
+  .type-input.correct { border-color: #22c55e; background: #ecfdf5; }
+  .type-input.wrong { border-color: #dc2626; background: #fef2f2; animation: shake 0.4s; }
+  .type-hint { font-size: 12px; color: #888; margin-top: 10px; }
+
+  .result-emoji { font-size: 100px; text-align: center; margin: 10px 0 20px; animation: pop 0.5s ease; }
+  .result-title { text-align: center; font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+  .result-message { text-align: center; font-size: 16px; margin-bottom: 24px; opacity: 0.95; line-height: 1.5; }
+  .result-stats { background: rgba(255,255,255,0.15); padding: 20px; border-radius: 16px; margin-bottom: 20px; }
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; font-size: 15px; }
+  .result-row + .result-row { border-top: 1px solid rgba(255,255,255,0.15); }
+  .stars { text-align: center; font-size: 40px; margin: 16px 0; letter-spacing: 8px; }
+
+  .mode-grid { display: grid; gap: 12px; margin-bottom: 16px; }
+  .mode-card { background: rgba(255,255,255,0.95); color: #4c2a85; padding: 16px; border-radius: 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 14px; text-align: left; border: none; width: 100%; transition: transform 0.15s; }
+  .mode-card:active { transform: scale(0.97); }
+  .mode-icon { font-size: 36px; flex-shrink: 0; }
+  .mode-info { flex: 1; }
+  .mode-name { font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  .mode-desc { font-size: 12px; opacity: 0.75; }
+
+  .chapter-card { background: rgba(255,255,255,0.95); color: #4c2a85; padding: 18px; border-radius: 16px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 14px; text-align: left; border: none; width: 100%; transition: transform 0.15s; position: relative; }
+  .chapter-card:active { transform: scale(0.97); }
+  .chapter-icon { font-size: 40px; flex-shrink: 0; }
+  .chapter-info { flex: 1; }
+  .chapter-name { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+  .chapter-desc { font-size: 12px; opacity: 0.75; }
+  .chapter-progress { font-size: 11px; opacity: 0.6; margin-top: 4px; font-weight: 600; }
+
+  .trophy-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .trophy { background: rgba(255,255,255,0.15); padding: 12px 6px; border-radius: 12px; text-align: center; opacity: 0.4; }
+  .trophy.earned { background: rgba(255,215,0,0.25); opacity: 1; }
+  .trophy-icon { font-size: 32px; }
+  .trophy-name { font-size: 10px; margin-top: 4px; font-weight: 600; }
+  .trophy-desc { font-size: 9px; margin-top: 4px; opacity: 0.8; line-height: 1.25; }
+
+  .trophy-section { margin-bottom: 22px; }
+  .trophy-section-title { font-size: 18px; font-weight: 800; margin: 8px 0 10px; color: #ffd700; text-align: left; }
+  .trophy-section-desc { font-size: 13px; opacity: 0.9; margin: -4px 0 12px; line-height: 1.4; text-align: left; }
+
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.active { display: flex; }
+  .modal { background: #fff; color: #333; border-radius: 20px; padding: 24px; max-width: 360px; width: 100%; text-align: center; }
+  .modal h2 { color: #4c2a85; margin-bottom: 12px; }
+  .modal p { margin-bottom: 20px; line-height: 1.5; }
+  .modal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-btn { padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .modal-btn-cancel { background: #f1f5f9; color: #475569; }
+  .modal-btn-confirm { background: #ef4444; color: #fff; }
+
+  .name-input { width: 100%; padding: 18px 20px; border: none; border-radius: 16px; font-size: 18px; font-weight: 600; text-align: center; color: #4c2a85; background: rgba(255,255,255,0.95); box-shadow: 0 4px 14px rgba(0,0,0,0.15); margin-bottom: 16px; }
+  .name-input:focus { outline: 3px solid #ffd700; }
+  .greeting-name { color: #ffd700; }
+
+  .hint-btn { background: rgba(255,215,0,0.25); color: #ffd700; border: 2px solid rgba(255,215,0,0.4); padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 12px; width: 100%; }
+  .hint-btn:active { transform: scale(0.97); }
+  .hint-display { background: rgba(255,215,0,0.2); padding: 10px; border-radius: 10px; margin-top: 10px; font-size: 14px; text-align: center; font-weight: 600; color: #ffd700; }
+
+  .next-btn { background: #ffd700; color: #4c2a85; border: none; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 12px; width: 100%; display: none; }
+  .next-btn.show { display: block; animation: pop 0.3s ease; }
+  #crosswordSubmitBtn { margin-left: auto; margin-right: auto; width: fit-content; min-width: 220px; }
+
+  /* MATEMATYKA: przyciski akcji wyśrodkowane w ekranach gry */
+  #mathTypeSubmitBtn,
+  #mathSheetSubmitBtn,
+  #mathGame > .btn.btn-secondary,
+  #mathTypeGame > .btn.btn-secondary,
+  #mathSheetGame > .btn.btn-secondary,
+  #mathSheetReview > .btn {
+    margin-left: auto;
+    margin-right: auto;
+    width: fit-content;
+    min-width: 220px;
+  }
+
+  .badge.lives { background: rgba(239,68,68,0.25); font-size: 16px; letter-spacing: 1px; }
+  .badge.lives.danger { background: rgba(239,68,68,0.45); animation: shake 0.5s; }
+
+  .crossword-letter-count { font-size: 13px; color: #666; margin-top: 8px; font-weight: 600; }
+
+  .slot { display: inline-block; min-width: 22px; text-align: center; }
+  .slot.revealed { color: #ffd700; text-shadow: 0 0 8px rgba(255,215,0,0.5); }
+  .hard-gap-line { display: inline-block; width: 96px; height: 0.16em; background: #4c2a85; border-radius: 999px; vertical-align: middle; margin: 0 6px; }
+
+  /* MATEMATYKA: tryby z oryginalnej gry Mistrz Tabliczki */
+  .badge.timer { background: rgba(255,215,0,0.3); }
+  .badge.timer.warning { background: rgba(239,68,68,0.6); animation: pulse 0.8s infinite; }
+  .question { font-size: 56px; font-weight: 800; color: #4c2a85; line-height: 1; }
+  .sheet-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 20px; }
+  @media (min-width: 500px) { .sheet-grid { grid-template-columns: repeat(4, 1fr); } }
+  .sheet-cell { background: rgba(255,255,255,0.95); color: #333; padding: 10px 8px; border-radius: 10px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+  .sheet-cell.checked-correct { background: #4ade80; color: #fff; }
+  .sheet-cell.checked-wrong { background: #ef4444; color: #fff; }
+  .sheet-q { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .sheet-input { width: 100%; border: 2px solid #ddd; border-radius: 8px; padding: 6px 4px; font-size: 22px; font-weight: 700; text-align: center; color: #4c2a85; -moz-appearance: textfield; }
+  .sheet-input::-webkit-outer-spin-button, .sheet-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .sheet-input:focus { outline: none; border-color: #667eea; }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="screen active" id="welcome">
+    <div class="title">Mistrz Nauki</div>
+    <div class="subtitle">Hej! Powiedz mi, jak masz na imię</div>
+    <div class="mascot">🦉</div>
+    <input type="text" id="playerNameInput" class="name-input" placeholder="Wpisz swoje imię" maxlength="20" autocomplete="off">
+    <button class="btn" onclick="savePlayerName()"><span class="btn-icon">🚀</span>Zaczynamy!</button>
+  </div>
+
+  <div class="screen" id="subjectSelect">
+    <div class="title">Mistrz Nauki</div>
+    <div class="subtitle">Cześć, <span class="greeting-name" id="subjectGreetingName">Mistrzu</span>! Co dzisiaj ćwiczymy?</div>
+    <div class="mascot">🎒</div>
+    <div class="menu">
+      <button class="chapter-card" onclick="selectSubject('polish')">
+        <div class="chapter-icon">📖</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Polski</div>
+          <div class="chapter-desc">Ortografia, gramatyka i części mowy</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectSubject('math')">
+        <div class="chapter-icon">🧮</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Matematyka</div>
+          <div class="chapter-desc">Mnożenie w trzech zakresach trudności</div>
+        </div>
+      </button>
+      <button class="btn btn-secondary" onclick="openTrophies('all')"><span class="btn-icon">🏆</span>Wszystkie trofea</button>
+      <button class="btn btn-secondary" onclick="changeName()"><span class="btn-icon">✏️</span>Zmień imię</button>
+      <button class="btn btn-danger" onclick="confirmReset('all')"><span class="btn-icon">🗑️</span>Wyczyść wszystkie postępy</button>
+    </div>
+  </div>
+
+  <div class="screen" id="home">
+    <div class="title">Polski</div>
+    <div class="subtitle">Cześć, <span class="greeting-name" id="greetingName">Mistrzu</span>! Co dzisiaj ćwiczymy?</div>
+    <div class="mascot">🦉</div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value" id="totalPoints">0</div><div class="stat-label">Punkty</div></div>
+      <div class="stat-card"><div class="stat-value" id="bestStreak">0</div><div class="stat-label">Najlepsza seria</div></div>
+      <div class="stat-card"><div class="stat-value" id="gamesPlayed">0</div><div class="stat-label">Rund</div></div>
+    </div>
+    <div class="menu" id="polishHomeMenu">
+      <button class="btn" onclick="showScreen('chapters')"><span class="btn-icon">📖</span>Zagraj!</button>
+      <button class="btn btn-secondary" onclick="openTrophies(state.subject === 'math' ? 'math' : 'polish')"><span class="btn-icon">🏆</span>Moje trofea</button>
+      <button class="btn btn-danger" onclick="confirmReset('polish')"><span class="btn-icon">🗑️</span>Wyczyść postępy z polskiego</button>
+      <button class="btn btn-secondary" onclick="showScreen('subjectSelect')"><span class="btn-icon">🎒</span>← Wybór przedmiotu</button>
+    </div>
+  </div>
+
+  <div class="screen" id="chapters">
+    <div class="title" style="font-size:24px">Wybierz temat</div>
+    <div class="subtitle">Wybierz ortografię albo gramatykę</div>
+    <div class="mode-grid">
+      <button class="chapter-card" onclick="selectChapter('rz_z')">
+        <div class="chapter-icon">🌊</div>
+        <div class="chapter-info">
+          <div class="chapter-name">RZ i Ż</div>
+          <div class="chapter-desc">Rzeka czy żaba? 105 słów</div>
+          <div class="chapter-progress" id="progress-rz_z">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectChapter('ch_h')">
+        <div class="chapter-icon">🏠</div>
+        <div class="chapter-info">
+          <div class="chapter-name">CH i H</div>
+          <div class="chapter-desc">Chleb czy herbata? 74 słowa</div>
+          <div class="chapter-progress" id="progress-ch_h">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectChapter('u_o')">
+        <div class="chapter-icon">⛰️</div>
+        <div class="chapter-info">
+          <div class="chapter-name">U i Ó</div>
+          <div class="chapter-desc">Ulica czy góra? 96 słów</div>
+          <div class="chapter-progress" id="progress-u_o">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectChapter('a_e')">
+        <div class="chapter-icon">⭐</div>
+        <div class="chapter-info">
+          <div class="chapter-name">ą i ę</div>
+          <div class="chapter-desc">Ząb czy ręka? 80 słów</div>
+          <div class="chapter-progress" id="progress-a_e">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectSpeechTopic()">
+        <div class="chapter-icon">🧩</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Części mowy</div>
+          <div class="chapter-desc">Rzeczownik, czasownik czy przymiotnik? 300 słów</div>
+          <div class="chapter-progress" id="progress-speech">Rund: 0</div>
+        </div>
+      </button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('home')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="modes">
+    <div class="title" style="font-size:24px" id="modesTitle">Wybierz tryb</div>
+    <div class="subtitle">Każdy uczy ortografii inaczej</div>
+    <div class="mode-grid">
+      <button class="mode-card" onclick="startGame('fill')">
+        <div class="mode-icon">✏️</div>
+        <div class="mode-info">
+          <div class="mode-name">Uzupełnij literę</div>
+          <div class="mode-desc">Wpisz brakujące litery w wyrazie</div>
+        </div>
+      </button>
+
+      <button class="mode-card" id="hardModeCard" onclick="startGame('hardfill')">
+        <div class="mode-icon">🧠</div>
+        <div class="mode-info">
+          <div class="mode-name">Tryb trudny</div>
+          <div class="mode-desc">Jedna luka bez podpowiedzi liczby liter</div>
+        </div>
+      </button>
+      <button class="mode-card" onclick="startGame('choose')">
+        <div class="mode-icon">🎯</div>
+        <div class="mode-info">
+          <div class="mode-name">Poprawna pisownia</div>
+          <div class="mode-desc">Wybierz wyraz napisany poprawnie</div>
+        </div>
+      </button>
+      <button class="mode-card" onclick="startGame('crossword')">
+        <div class="mode-icon">🔤</div>
+        <div class="mode-info">
+          <div class="mode-name">Krzyżówka</div>
+          <div class="mode-desc">Odgadnij hasło z zagadki</div>
+        </div>
+      </button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('chapters')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="speechModes">
+    <div class="title" style="font-size:24px">Części mowy</div>
+    <div class="subtitle">Wybierz poziom trudności</div>
+    <div class="mode-grid">
+      <button class="mode-card" onclick="startGame('speech')">
+        <div class="mode-icon">🧩</div>
+        <div class="mode-info">
+          <div class="mode-name">Łatwiejszy</div>
+          <div class="mode-desc">Nazwy części mowy są zawsze w tym samym miejscu</div>
+        </div>
+      </button>
+      <button class="mode-card" onclick="startGame('speechHard')">
+        <div class="mode-icon">🎲</div>
+        <div class="mode-info">
+          <div class="mode-name">Trudniejszy</div>
+          <div class="mode-desc">Przy każdym pytaniu przyciski zmieniają miejsca</div>
+        </div>
+      </button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('chapters')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="fillGame">
+    <div class="game-header">
+      <div class="badge chapter" id="fillChapterBadge">🌊 RZ i Ż</div>
+      <div class="badge">⭐ <span id="fillScore">0</span></div>
+      <div class="badge">🔥 <span id="fillStreak">0</span></div>
+      <div class="badge lives" id="fillLives">❤️❤️❤️</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="fillProgressFill" style="width: 0%"></div></div>
+    <div class="question-card">
+      <div class="question-prompt">Uzupełnij brakujące litery</div>
+      <div class="question-word" id="fillWord">g _ _ y b</div>
+      <div class="question-hint" id="fillCounter">Pytanie 1 z 10</div>
+    </div>
+    <div class="type-area">
+      <input type="text" id="fillInput" class="type-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="3">
+      <div class="type-hint">Wpisz brakujące litery</div>
+    </div>
+    <button class="btn" id="fillSubmitBtn" onclick="submitFillAnswer()" style="display:none">✓ Sprawdź</button>
+    <button class="next-btn" id="fillNextBtn" onclick="nextFillQuestion()">Dalej →</button>
+    <div class="feedback" id="fillFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="chooseGame">
+    <div class="game-header">
+      <div class="badge chapter" id="chooseChapterBadge">🌊 RZ i Ż</div>
+      <div class="badge">⭐ <span id="chooseScore">0</span></div>
+      <div class="badge">🔥 <span id="chooseStreak">0</span></div>
+      <div class="badge lives" id="chooseLives">❤️❤️❤️</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="chooseProgressFill" style="width: 0%"></div></div>
+    <div class="question-card">
+      <div class="question-prompt">Wybierz wyraz pasujący do opisu</div>
+      <div class="question-clue" id="chooseClue">Rośnie w lesie i ma kapelusz</div>
+      <div class="question-hint" id="chooseCounter">Pytanie 1 z 10</div>
+    </div>
+    <div class="answers two" id="chooseAnswers"></div>
+    <button class="next-btn" id="chooseNextBtn" onclick="nextChooseQuestion()">Dalej →</button>
+    <div class="feedback" id="chooseFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="crosswordGame">
+    <div class="game-header">
+      <div class="badge chapter" id="crosswordChapterBadge">🌊 RZ i Ż</div>
+      <div class="badge">⭐ <span id="crosswordScore">0</span></div>
+      <div class="badge">🔥 <span id="crosswordStreak">0</span></div>
+      <div class="badge lives" id="crosswordLives">❤️❤️❤️</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="crosswordProgressFill" style="width: 0%"></div></div>
+    <div class="question-card">
+      <div class="question-prompt">🔤 Zagadka</div>
+      <div class="question-clue" id="crosswordClue">Rośnie w lesie, ma kapelusz</div>
+      <div class="question-word" id="crosswordSlots" style="font-size:32px;letter-spacing:4px;margin-top:14px;color:#888">_ _ _ _ _</div>
+      <div class="crossword-letter-count">Hasło ma <span id="crosswordLetterCount">5</span> liter</div>
+      <div class="question-hint" id="crosswordCounter">Pytanie 1 z 10</div>
+    </div>
+    <div class="type-area">
+      <input type="text" id="crosswordInput" class="type-input" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" style="font-size:24px">
+      <div class="type-hint">Wpisz całe hasło</div>
+    </div>
+    <button class="btn" id="crosswordSubmitBtn" onclick="submitCrosswordAnswer()">✓ Sprawdź</button>
+    <button class="hint-btn" id="crosswordHintBtn" onclick="showCrosswordHint()" style="display:none">💡 Podpowiedź</button>
+    <div class="hint-display" id="crosswordHint" style="display:none"></div>
+    <button class="next-btn" id="crosswordNextBtn" onclick="nextCrosswordQuestion()">Dalej →</button>
+    <div class="feedback" id="crosswordFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+
+  <div class="screen" id="speechGame">
+    <div class="game-header">
+      <div class="badge chapter" id="speechChapterBadge">🧩 Części mowy</div>
+      <div class="badge">⭐ <span id="speechScore">0</span></div>
+      <div class="badge">🔥 <span id="speechStreak">0</span></div>
+      <div class="badge lives" id="speechLives">❤️❤️❤️</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="speechProgressFill" style="width: 0%"></div></div>
+    <div class="question-card">
+      <div class="question-prompt">Do jakiej części mowy należy ten wyraz?</div>
+      <div class="question-word" id="speechWord">kot</div>
+      <div class="question-hint" id="speechCounter">Pytanie 1 z 10</div>
+    </div>
+    <div class="answers" id="speechAnswers"></div>
+    <button class="hint-btn" id="speechHintBtn" onclick="toggleSpeechHint()">💡 Podpowiedź</button>
+    <div class="hint-display" id="speechHint" style="display:none; text-align:left; line-height:1.5; color:#ffd700"></div>
+    <button class="next-btn" id="speechNextBtn" onclick="nextSpeechQuestion()">Dalej →</button>
+    <div class="feedback" id="speechFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="mathHome">
+    <div class="title">Matematyka</div>
+    <div class="subtitle">Cześć, <span class="greeting-name" id="mathGreetingName">Mistrzu</span>! Co dzisiaj ćwiczymy?</div>
+    <div class="mascot">🧮</div>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-value" id="mathTotalPoints">0</div><div class="stat-label">Punkty</div></div>
+      <div class="stat-card"><div class="stat-value" id="mathBestStreak">0</div><div class="stat-label">Najlepsza seria</div></div>
+      <div class="stat-card"><div class="stat-value" id="mathGamesPlayed">0</div><div class="stat-label">Rund</div></div>
+    </div>
+    <div class="menu" id="mathHomeMenu">
+      <button class="btn" onclick="showScreen('mathRanges')"><span class="btn-icon">🧮</span>Zagraj!</button>
+      <button class="btn btn-secondary" onclick="openTrophies('math')"><span class="btn-icon">🏆</span>Moje trofea</button>
+      <button class="btn btn-danger" onclick="confirmReset('math')"><span class="btn-icon">🗑️</span>Wyczyść postępy z matematyki</button>
+      <button class="btn btn-secondary" onclick="showScreen('subjectSelect')"><span class="btn-icon">🎒</span>← Wybór przedmiotu</button>
+    </div>
+  </div>
+
+  <div class="screen" id="mathRanges">
+    <div class="title" style="font-size:24px">Wybierz temat</div>
+    <div class="subtitle">Wybierz zakres mnożenia</div>
+    <div class="mode-grid">
+      <button class="chapter-card" onclick="selectMathRange('math_0_50')">
+        <div class="chapter-icon">🟢</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Mnożenie 0–50</div>
+          <div class="chapter-desc">Obecny poziom: wyniki od 0 do 50</div>
+          <div class="chapter-progress" id="progress-math_0_50">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectMathRange('math_50_100')">
+        <div class="chapter-icon">🟠</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Mnożenie 50–100</div>
+          <div class="chapter-desc">Większe wyniki i trudniejsze przykłady</div>
+          <div class="chapter-progress" id="progress-math_50_100">Rund: 0</div>
+        </div>
+      </button>
+      <button class="chapter-card" onclick="selectMathRange('math_0_100')">
+        <div class="chapter-icon">🔵</div>
+        <div class="chapter-info">
+          <div class="chapter-name">Mnożenie 0–100</div>
+          <div class="chapter-desc">Pełny zakres: od prostych do mocniejszych działań</div>
+          <div class="chapter-progress" id="progress-math_0_100">Rund: 0</div>
+        </div>
+      </button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('mathHome')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="mathModes">
+    <div class="title" style="font-size:24px" id="mathModesTitle">Wybierz tryb</div>
+    <div class="subtitle">Każdy uczy czegoś innego</div>
+    <div class="mode-grid">
+      <button class="mode-card" onclick="startMathGame('easy')"><div class="mode-icon">🌱</div><div class="mode-info"><div class="mode-name">Spokojny start</div><div class="mode-desc">10 pytań, łatwiejsze działania, bez czasu</div></div></button>
+      <button class="mode-card" onclick="startMathGame('normal')"><div class="mode-icon">⚡</div><div class="mode-info"><div class="mode-name">Normalny trening</div><div class="mode-desc">15 pytań z wybranego zakresu</div></div></button>
+      <button class="mode-card" onclick="startMathGame('hard')"><div class="mode-icon">🔥</div><div class="mode-info"><div class="mode-name">Wyzwanie mistrza</div><div class="mode-desc">20 pytań, te trudniejsze</div></div></button>
+      <button class="mode-card" onclick="startMathGame('sheet')"><div class="mode-icon">📝</div><div class="mode-info"><div class="mode-name">Sprawdzian na czas</div><div class="mode-desc">20 pytań na ekranie, 5 minut</div></div></button>
+      <button class="mode-card" onclick="startMathGame('type')"><div class="mode-icon">⌨️</div><div class="mode-info"><div class="mode-name">Wpisywanie</div><div class="mode-desc">10 pytań, wpisz wynik z klawiatury</div></div></button>
+      <button class="mode-card" onclick="startMathGame('survival')"><div class="mode-icon">💎</div><div class="mode-info"><div class="mode-name">Tryb przetrwania</div><div class="mode-desc">Ile pytań z rzędu dasz radę?</div></div></button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('mathRanges')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="mathGame">
+    <div class="game-header">
+      <div class="badge chapter" id="mathRangeBadge">🧮 Mnożenie</div>
+      <div class="badge">⭐ <span id="mathScore">0</span></div>
+      <div class="badge">🔥 <span id="mathStreak">0</span></div>
+      <div class="badge">❤️ <span id="mathLives">3</span></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="mathProgressFill" style="width: 0%"></div></div>
+    <div class="question-card"><div class="question" id="mathQuestionText">2 × 3</div><div class="question-hint" id="mathQuestionHint">Ile to jest?</div></div>
+    <div class="answers two" id="mathAnswers"></div>
+    <div class="feedback" id="mathFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:20px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="mathTypeGame">
+    <div class="game-header">
+      <div class="badge chapter" id="mathTypeRangeBadge">🧮 Mnożenie</div>
+      <div class="badge">⭐ <span id="mathTypeScore">0</span></div>
+      <div class="badge">🔥 <span id="mathTypeStreak">0</span></div>
+      <div class="badge">📝 <span id="mathTypeProgress">0</span>/10</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="mathTypeProgressFill" style="width: 0%"></div></div>
+    <div class="question-card"><div class="question" id="mathTypeQuestionText">2 × 3</div><div class="question-hint">Wpisz wynik i naciśnij Enter</div></div>
+    <div class="type-area">
+      <input type="text" id="mathTypeInput" class="type-input" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" style="font-size:56px">
+      <div class="type-hint">Po wpisaniu naciśnij Enter albo przycisk poniżej</div>
+    </div>
+    <button class="btn" id="mathTypeSubmitBtn" onclick="submitMathTypeAnswer()">✓ Sprawdź</button>
+    <div class="feedback" id="mathTypeFeedback"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="mathSheetGame">
+    <div class="game-header">
+      <div class="badge chapter" id="mathSheetRangeBadge">🧮 Mnożenie</div>
+      <div class="badge timer" id="mathSheetTimer">⏱ 5:00</div>
+      <div class="badge">📝 <span id="mathSheetFilled">0</span>/20</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="mathSheetProgressFill" style="width: 100%; background: linear-gradient(90deg, #4ade80, #ffd700, #ef4444);"></div></div>
+    <div class="sheet-grid" id="mathSheetGrid"></div>
+    <button class="btn" id="mathSheetSubmitBtn" onclick="submitMathSheet()">✓ Sprawdź odpowiedzi</button>
+    <button class="btn btn-secondary" style="margin-top:10px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
+  <div class="screen" id="mathSheetReview">
+    <div class="title" style="font-size:22px">Twoje odpowiedzi</div>
+    <div class="subtitle">Zielone = dobrze, czerwone = błąd</div>
+    <div class="sheet-grid" id="mathSheetReviewGrid"></div>
+    <button class="btn" onclick="showMathResults()">Zobacz wynik końcowy →</button>
+    <button class="btn btn-secondary" style="margin-top:10px" onclick="quitGame()">← Wyjdź do menu</button>
+  </div>
+
+  <div class="screen" id="results">
+    <div class="result-emoji" id="resultEmoji">🎉</div>
+    <div class="result-title" id="resultTitle">Świetnie!</div>
+    <div class="result-message" id="resultMessage"></div>
+    <div class="stars" id="resultStars">⭐⭐⭐</div>
+    <div class="result-stats">
+      <div class="result-row"><span>Punkty zdobyte</span><span><strong id="finalScore">0</strong></span></div>
+      <div class="result-row"><span>Poprawne odpowiedzi</span><span><strong id="finalCorrect">0 / 0</strong></span></div>
+      <div class="result-row"><span>Najdłuższa seria</span><span><strong id="finalStreak">0</strong> 🔥</span></div>
+      <div class="result-row" id="finalTimeRow" style="display:none"><span>Czas</span><span><strong id="finalTime">0:00</strong></span></div>
+    </div>
+    <div class="menu">
+      <button class="btn" onclick="repeatGame()"><span class="btn-icon">🔄</span>Zagraj jeszcze raz</button>
+      <button class="btn btn-secondary" onclick="showScreen(state.subject === 'math' ? 'mathModes' : ((state.mode === 'speech' || state.mode === 'speechHard') ? 'speechModes' : 'modes'))"><span class="btn-icon">🎯</span>Zmień tryb</button>
+      <button class="btn btn-secondary" onclick="showScreen(state.subject === 'math' ? 'mathHome' : 'home')"><span class="btn-icon">🏠</span>Do menu</button>
+    </div>
+  </div>
+
+  <div class="screen" id="trophies">
+    <div class="title" style="font-size:24px">Wszystkie trofea</div>
+    <div class="subtitle">Zbieraj wszystkie!</div>
+
+    <div class="trophy-section" id="polishTrophySection">
+      <div class="trophy-section-title">📖 Polski</div>
+      <div class="trophy-section-desc">Trofea za ortografię, gramatykę, części mowy, serie i punkty zdobyte w polskim.</div>
+      <div class="trophy-grid" id="polishTrophyGrid"></div>
+    </div>
+
+    <div class="trophy-section" id="mathTrophySection">
+      <div class="trophy-section-title">🧮 Matematyka</div>
+      <div class="trophy-section-desc">Trofea za mnożenie w zakresach 0–50, 50–100 i 0–100.</div>
+      <div class="trophy-grid" id="mathTrophyGrid"></div>
+    </div>
+
+    <button class="btn btn-secondary" id="trophyBackBtn" onclick="backFromTrophies()">← Wróć</button>
+  </div>
+
+</div>
+
+<div class="modal-bg" id="confirmModal">
+  <div class="modal">
+    <h2>🗑️ Wyczyścić postępy?</h2>
+    <p id="resetModalText">To usunie postępy, ale zostawi imię. Czy na pewno?</p>
+    <div class="modal-buttons">
+      <button class="modal-btn modal-btn-cancel" onclick="closeModal()">Anuluj</button>
+      <button class="modal-btn modal-btn-confirm" onclick="doReset()">Tak, wyczyść</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===========================
+// SŁOWA - 4 ROZDZIAŁY
+// ===========================
+
+const WORDS = {
+  rz_z: [
+    // RZ words
+    { w: 'rzeka', a: 'rz', c: 'Płynie przez las i wpada do morza lub jeziora' },
+    { w: 'rzepa', a: 'rz', c: 'Warzywo z ziemi, białe lub fioletowe, lubimy w sałatce' },
+    { w: 'rzecz', a: 'rz', c: 'Ogólne słowo na każdy przedmiot' },
+    { w: 'rząd', a: 'rz', c: 'Siedzą w nim ministrowie i rządzą krajem' },
+    { w: 'rzut', a: 'rz', c: 'Czynność rzucania piłką' },
+    { w: 'rzodkiewka', a: 'rz', c: 'Czerwone warzywo, małe i ostre, jemy do kanapki' },
+    { w: 'rzęsa', a: 'rz', c: 'Włosek na brzegu powieki' },
+    { w: 'drzewo', a: 'rz', c: 'Ma pień, gałęzie i liście, rośnie w lesie i parku' },
+    { w: 'drzwi', a: 'rz', c: 'Zamykamy je, gdy wychodzimy z pokoju' },
+    { w: 'drzazga', a: 'rz', c: 'Mały ostry kawałek drewna wbity w palec' },
+    { w: 'trzy', a: 'rz', c: 'Liczba między dwójką a czwórką' },
+    { w: 'trzeci', a: 'rz', c: 'Kolejność po drugim, przed czwartym' },
+    { w: 'trzeba', a: 'rz', c: 'Słowo wyrażające konieczność: ... iść do sklepu' },
+    { w: 'trzask', a: 'rz', c: 'Głośny dźwięk pękającego drewna' },
+    { w: 'trzcina', a: 'rz', c: 'Wysoka roślina rosnąca przy wodzie' },
+    { w: 'trzepak', a: 'rz', c: 'Metalowa konstrukcja na podwórku do trzepania dywanów' },
+    { w: 'grzyb', a: 'rz', c: 'Rośnie w lesie, ma kapelusz i nóżkę, zbieramy go jesienią' },
+    { w: 'grzech', a: 'rz', c: 'Coś złego, co się zrobiło' },
+    { w: 'grzeczny', a: 'rz', c: 'Tak mówimy o dziecku, które słucha rodziców' },
+    { w: 'grzebień', a: 'rz', c: 'Przedmiot do czesania włosów' },
+    { w: 'grzejnik', a: 'rz', c: 'Urządzenie na ścianie, które ogrzewa pokój zimą' },
+    { w: 'grzmot', a: 'rz', c: 'Głośny huk podczas burzy' },
+    { w: 'grzechotka', a: 'rz', c: 'Zabawka małego dziecka, wydaje dźwięki' },
+    { w: 'krzak', a: 'rz', c: 'Niska roślina z gałązkami, np. róży' },
+    { w: 'krzesło', a: 'rz', c: 'Na tym siedzimy przy stole lub biurku' },
+    { w: 'krzyk', a: 'rz', c: 'Głośny dźwięk z ust, gdy się boimy' },
+    { w: 'krzywda', a: 'rz', c: 'Gdy ktoś nas skrzywdzi, wyrządza nam...' },
+    { w: 'krzewy', a: 'rz', c: 'Małe rośliny w ogrodzie, większe od ziół' },
+    { w: 'przez', a: 'rz', c: 'Słowo: balonik wleciał ... okno' },
+    { w: 'przed', a: 'rz', c: 'Słowo: stań ... tablicą' },
+    { w: 'przy', a: 'rz', c: 'Słowo: siedź ... mnie' },
+    { w: 'przybory', a: 'rz', c: 'Linijka, ołówek, gumka — szkolne...' },
+    { w: 'przyroda', a: 'rz', c: 'Lasy, rzeki, góry, zwierzęta — to wszystko jedno słowo' },
+    { w: 'przygoda', a: 'rz', c: 'Ciekawa historia, która nam się zdarzyła' },
+    { w: 'przerwa', a: 'rz', c: 'Czas odpoczynku między lekcjami' },
+    { w: 'brzeg', a: 'rz', c: 'Skraj rzeki, jeziora lub morza' },
+    { w: 'brzoza', a: 'rz', c: 'Białe drzewo z czarnymi plamkami' },
+    { w: 'brzuch', a: 'rz', c: 'Część ciała, tu mieszka żołądek' },
+    { w: 'brzoskwinia', a: 'rz', c: 'Żółto-czerwony owoc z pestką w środku' },
+    { w: 'wrzos', a: 'rz', c: 'Mały fioletowy kwiat rosnący na wrzosowisku' },
+    { w: 'wrzesień', a: 'rz', c: 'Miesiąc, w którym zaczyna się rok szkolny' },
+    { w: 'wrzawa', a: 'rz', c: 'Głośne zamieszanie wielu ludzi naraz' },
+    { w: 'chrzan', a: 'rz', c: 'Biała ostra roślina, jemy z wędliną na Wielkanoc' },
+    { w: 'morze', a: 'rz', c: 'Duży zbiornik słonej wody, np. Bałtyk' },
+    { w: 'burza', a: 'rz', c: 'Deszcz z błyskawicami i grzmotem' },
+    { w: 'orzech', a: 'rz', c: 'Twardy owoc z pestką, lubi go wiewiórka' },
+    { w: 'marzec', a: 'rz', c: 'Trzeci miesiąc roku, zaczyna się wiosna' },
+    { w: 'wierzba', a: 'rz', c: 'Drzewo z długimi zwisającymi gałązkami nad wodą' },
+    { w: 'zwierzę', a: 'rz', c: 'Kot, pies, koń, żyrafa — wszystkie to...' },
+    { w: 'lekarz', a: 'rz', c: 'Osoba, do której idziemy, gdy jesteśmy chorzy' },
+    { w: 'pisarz', a: 'rz', c: 'Osoba, która pisze książki' },
+    { w: 'kucharz', a: 'rz', c: 'Osoba, która gotuje w restauracji' },
+    { w: 'marynarz', a: 'rz', c: 'Osoba, która pływa na statku' },
+    // Ż words
+    { w: 'żaba', a: 'ż', c: 'Zielone zwierzę, które skacze i kumka przy stawie' },
+    { w: 'żuk', a: 'ż', c: 'Mały czarny chrząszcz, często widać go na drodze' },
+    { w: 'żyrafa', a: 'ż', c: 'Najwyższe zwierzę świata, żyje w Afryce' },
+    { w: 'żółw', a: 'ż', c: 'Zwierzę z zieloną lub brązową skorupą, chodzi wolno' },
+    { w: 'żelazko', a: 'ż', c: 'Urządzenie do prasowania ubrań' },
+    { w: 'żelazo', a: 'ż', c: 'Metal, z którego robi się bramy i narzędzia' },
+    { w: 'żyto', a: 'ż', c: 'Zboże, z którego pieczemy chleb razowy' },
+    { w: 'żal', a: 'ż', c: 'Smutne uczucie, gdy czegoś żałujemy' },
+    { w: 'żaden', a: 'ż', c: 'Nikt z grupy, ani jeden' },
+    { w: 'żart', a: 'ż', c: 'Coś śmiesznego, co mówimy dla zabawy' },
+    { w: 'żniwa', a: 'ż', c: 'Zbiory zboża latem, kombajny jeżdżą po polu' },
+    { w: 'żywy', a: 'ż', c: 'Ktoś lub coś, kto żyje, nie umarł' },
+    { w: 'żeby', a: 'ż', c: 'Słowo: chcę, ... było ładnie' },
+    { w: 'żona', a: 'ż', c: 'Kobieta, która jest zamężna' },
+    { w: 'żebro', a: 'ż', c: 'Kość w klatce piersiowej' },
+    { w: 'żołądek', a: 'ż', c: 'Narząd wewnętrzny, do którego idzie jedzenie' },
+    { w: 'żuraw', a: 'ż', c: 'Duży ptak z długą szyją albo maszyna budowlana' },
+    { w: 'żurawina', a: 'ż', c: 'Czerwone kwaśne jagody, dobre na kompot' },
+    { w: 'żółty', a: 'ż', c: 'Kolor słońca i cytryny' },
+    { w: 'każdy', a: 'ż', c: '... uczeń dostał zadanie — wszyscy bez wyjątku' },
+    { w: 'ważny', a: 'ż', c: 'Coś istotnego, o czym pamiętamy' },
+    { w: 'możliwy', a: 'ż', c: 'Coś, co może się zdarzyć' },
+    { w: 'pożar', a: 'ż', c: 'Kiedy coś się pali, straż gasi...' },
+    { w: 'pożyczka', a: 'ż', c: 'Pieniądze pożyczone z banku' },
+    { w: 'dróżka', a: 'ż', c: 'Wąska ścieżka przez las lub ogród' },
+    { w: 'wróżka', a: 'ż', c: 'Postać z bajki, która spełnia życzenia różdżką' },
+    { w: 'ważka', a: 'ż', c: 'Owad z długim ciałem i przezroczystymi skrzydłami' },
+    { w: 'leżeć', a: 'ż', c: 'Być w pozycji poziomej, np. w łóżku' },
+    { w: 'jeżyna', a: 'ż', c: 'Czarne jagody rosnące na kolczastych krzewach' },
+    { w: 'jeż', a: 'ż', c: 'Małe zwierzę pokryte kolcami' },
+    { w: 'nóż', a: 'ż', c: 'Narzędzie z ostrzem, kroimy nim chleb' },
+    { w: 'straż', a: 'ż', c: 'Strażacy to pracownicy ... pożarnej' },
+    { w: 'garaż', a: 'ż', c: 'Tu trzymamy samochód' },
+    { w: 'podróż', a: 'ż', c: 'Wyjazd w dalekie miejsca' },
+    { w: 'bandaż', a: 'ż', c: 'Biały opatrunek na ranę' },
+    { w: 'nożyczki', a: 'ż', c: 'Tymi przyborami wycinamy z papieru' },
+    { w: 'nożyk', a: 'ż', c: 'Mały nóż' },
+    { w: 'wieża', a: 'ż', c: 'Wysoka smukła budowla, np. Eiffla w Paryżu' },
+    { w: 'łyżka', a: 'ż', c: 'Tym nabieramy zupę' },
+    { w: 'łyżwa', a: 'ż', c: 'Wkładamy na buty i jeździmy po lodzie' },
+    { w: 'piżama', a: 'ż', c: 'Ubieramy to do spania' },
+    { w: 'dużo', a: 'ż', c: 'Bardzo wiele, nie mało' },
+    { w: 'duży', a: 'ż', c: 'Wielki, nie mały' },
+    { w: 'różowy', a: 'ż', c: 'Kolor mieszanki białego i czerwonego' },
+    { w: 'różny', a: 'ż', c: 'Inny, odmienny od czegoś' },
+    { w: 'leżak', a: 'ż', c: 'Składany fotel do leżenia na plaży' },
+    { w: 'papużka', a: 'ż', c: 'Mała papuga, kolorowy ptaszek w klatce' },
+    { w: 'rożek', a: 'ż', c: 'Rogalik, ciastko w kształcie rogu' },
+    { w: 'żołnierz', a: 'ż', c: 'Osoba służąca w wojsku' },
+    { w: 'może', a: 'ż', c: 'Słowo niepewności: ... jutro przyjdzie' },
+    { w: 'książka', a: 'ż', c: 'Czytamy ją, ma okładkę i strony' },
+    { w: 'książę', a: 'ż', c: 'Syn króla i królowej' },
+  ],
+  ch_h: [
+    // CH words
+    { w: 'chleb', a: 'ch', c: 'Pieczemy go w piekarni, jemy na śniadanie' },
+    { w: 'chłopiec', a: 'ch', c: 'Dziecko płci męskiej' },
+    { w: 'chata', a: 'ch', c: 'Drewniany domek, dawne wiejskie mieszkanie' },
+    { w: 'choinka', a: 'ch', c: 'Zielone drzewko, które ubieramy na Boże Narodzenie' },
+    { w: 'chomik', a: 'ch', c: 'Małe puszyste zwierzątko z woreczkami za policzkami' },
+    { w: 'chustka', a: 'ch', c: 'Kawałek materiału do wycierania nosa' },
+    { w: 'chodnik', a: 'ch', c: 'Wyłożony kamieniami pas przy drodze, po którym chodzimy' },
+    { w: 'chodzić', a: 'ch', c: 'Poruszać się na piechotę' },
+    { w: 'choroba', a: 'ch', c: 'Stan, gdy czujemy się źle i bolą nas różne rzeczy' },
+    { w: 'chory', a: 'ch', c: 'Taki, kto ma chorobę i musi leżeć w łóżku' },
+    { w: 'chować', a: 'ch', c: 'Kłaść coś tak, żeby było trudne do znalezienia' },
+    { w: 'chętny', a: 'ch', c: 'Ktoś, kto chce coś zrobić, chce uczestniczyć' },
+    { w: 'chichot', a: 'ch', c: 'Śmiech, który trudno powstrzymać' },
+    { w: 'chmura', a: 'ch', c: 'Biały lub szary kłąb na niebie' },
+    { w: 'chlew', a: 'ch', c: 'Zabudowanie na wsi, gdzie mieszkają świnie' },
+    { w: 'chłodny', a: 'ch', c: 'Trochę zimny, nie gorący' },
+    { w: 'chaber', a: 'ch', c: 'Niebieski polny kwiat rosnący w zbożu' },
+    { w: 'chałupa', a: 'ch', c: 'Stary drewniany dom na wsi' },
+    { w: 'chwila', a: 'ch', c: 'Krótki moment, sekundka czasu' },
+    { w: 'chwalić', a: 'ch', c: 'Mówić dobre rzeczy o kimś' },
+    { w: 'chwast', a: 'ch', c: 'Niechciana roślina, która rośnie między kwiatami' },
+    { w: 'chwycić', a: 'ch', c: 'Złapać coś ręką' },
+    { w: 'chyba', a: 'ch', c: 'Słowo niepewności: ... jutro będzie ładnie' },
+    { w: 'chytry', a: 'ch', c: 'Przebiegły, sprytny w nie zawsze uczciwy sposób' },
+    { w: 'dach', a: 'ch', c: 'Górna część domu, chroni przed deszczem' },
+    { w: 'mech', a: 'ch', c: 'Zielona miękka roślinka rosnąca na kamieniach' },
+    { w: 'ruch', a: 'ch', c: 'Przemieszczanie się, nie stanie w miejscu' },
+    { w: 'loch', a: 'ch', c: 'Podziemne pomieszczenie w zamku' },
+    { w: 'strach', a: 'ch', c: 'Uczucie, gdy bardzo się boimy' },
+    { w: 'pech', a: 'ch', c: 'Kiedy wszystko idzie nie tak, mamy...' },
+    { w: 'piach', a: 'ch', c: 'Drobnoziarniste ziarenka skały, na plaży' },
+    { w: 'zapach', a: 'ch', c: 'To, co czujemy nosem, np. kwiatów' },
+    { w: 'echo', a: 'ch', c: 'Odbity dźwięk, który wraca do nas w górach' },
+    { w: 'szachy', a: 'ch', c: 'Gra planszowa z królem, hetmanem i pionkami' },
+    { w: 'ucho', a: 'ch', c: 'Narząd słuchu, mamy ich dwa po bokach głowy' },
+    { w: 'mucha', a: 'ch', c: 'Mały latający owad, lata nam nad jedzeniem' },
+    { w: 'cichy', a: 'ch', c: 'Nie głośny, niemal bez dźwięku' },
+    { w: 'suchy', a: 'ch', c: 'Nie mokry, bez wody' },
+    { w: 'głuchy', a: 'ch', c: 'Taki, kto nie słyszy' },
+    { w: 'ruchliwy', a: 'ch', c: 'Taki, kto dużo się porusza' },
+    { w: 'pachnieć', a: 'ch', c: 'Wydzielać zapach, np. kwiat ładnie pachnie' },
+    { w: 'macha', a: 'ch', c: 'Ktoś ... ręką na pożegnanie' },
+    { w: 'chór', a: 'ch', c: 'Grupa śpiewająca razem, np. szkolny...' },
+    { w: 'pchać', a: 'ch', c: 'Popychać coś lub kogoś' },
+    { w: 'cicho', a: 'ch', c: 'Bez głośnych dźwięków' },
+    { w: 'chrzan', a: 'ch', c: 'Biała ostra roślina, jemy na Wielkanoc' },
+    { w: 'chmurny', a: 'ch', c: 'Niebo pełne chmur, ponure' },
+    // H words
+    { w: 'herbata', a: 'h', c: 'Gorący napój z liści, pijemy go w kubku' },
+    { w: 'hamak', a: 'h', c: 'Siatka zawieszona między drzewami do leżenia' },
+    { w: 'hałas', a: 'h', c: 'Głośne, nieprzyjemne dźwięki' },
+    { w: 'historia', a: 'h', c: 'Przedmiot w szkole o dawnych czasach' },
+    { w: 'hotel', a: 'h', c: 'Budynek, gdzie mieszkamy na wakacjach' },
+    { w: 'hymn', a: 'h', c: 'Uroczysta pieśń państwowa' },
+    { w: 'hak', a: 'h', c: 'Metalowy zahaczony element do wieszania' },
+    { w: 'hełm', a: 'h', c: 'Twarda osłona na głowę, noszona przez strażaków' },
+    { w: 'hokej', a: 'h', c: 'Sport grany na lodzie, z kijem i krążkiem' },
+    { w: 'humor', a: 'h', c: 'Dobry nastrój, radość — mamy dobry...' },
+    { w: 'harcerz', a: 'h', c: 'Chłopiec należący do drużyny harcerskiej' },
+    { w: 'harcerka', a: 'h', c: 'Dziewczyna należąca do drużyny harcerskiej' },
+    { w: 'hasło', a: 'h', c: 'Tajne słowo, które otwiera dostęp' },
+    { w: 'hej', a: 'h', c: 'Pozdrowienie na początku rozmowy' },
+    { w: 'helikopter', a: 'h', c: 'Latający pojazd ze śmigłem' },
+    { w: 'hipopotam', a: 'h', c: 'Wielkie szare zwierzę z Afryki, lubi wodę' },
+    { w: 'hol', a: 'h', c: 'Przedpokój, pierwsze pomieszczenie w domu' },
+    { w: 'honor', a: 'h', c: 'Uczciwe, godne zachowanie' },
+    { w: 'herbatnik', a: 'h', c: 'Kruche, słodkie ciasteczko do herbaty' },
+    { w: 'hałaśliwy', a: 'h', c: 'Robiący dużo hałasu' },
+    { w: 'huk', a: 'h', c: 'Bardzo głośny dźwięk wybuchu' },
+    { w: 'hipnoza', a: 'h', c: 'Sen na jawie, w który ktoś wprawia drugą osobę' },
+    { w: 'horyzont', a: 'h', c: 'Linia, gdzie ziemia spotyka się z niebem' },
+    { w: 'haftować', a: 'h', c: 'Robić wzory nicią na materiale' },
+    { w: 'hamburger', a: 'h', c: 'Kanapka z mięsem, popularna w fast foodach' },
+    { w: 'hipoteka', a: 'h', c: 'Kredyt na dom, dłuższa pożyczka' },
+    { w: 'hektar', a: 'h', c: 'Jednostka powierzchni pola lub lasu' },
+  ],
+  u_o: [
+    // Ó words
+    { w: 'góra', a: 'ó', c: 'Wzniesienie terenu, np. Tatry to najwyższe...' },
+    { w: 'wróbel', a: 'ó', c: 'Mały brązowy ptak, często widać go w miastach' },
+    { w: 'królik', a: 'ó', c: 'Małe zwierzę z długimi uszami, lubi marchewkę' },
+    { w: 'ołówek', a: 'ó', c: 'Tym piszemy i rysujemy, można zetrzeć gumką' },
+    { w: 'stół', a: 'ó', c: 'Mebel, przy którym jemy i odrabiamy lekcje' },
+    { w: 'wół', a: 'ó', c: 'Duże zwierzę robocze, ciągnie pług na polu' },
+    { w: 'kółko', a: 'ó', c: 'Okrągły kształt, koło' },
+    { w: 'ogród', a: 'ó', c: 'Teren z kwiatami i warzywami przy domu' },
+    { w: 'lód', a: 'ó', c: 'Zamarznięta woda' },
+    { w: 'ból', a: 'ó', c: 'Uczucie, gdy coś nas boli' },
+    { w: 'dół', a: 'ó', c: 'Zagłębienie w ziemi, dziura' },
+    { w: 'mól', a: 'ó', c: 'Mały owad, który zjada wełniane ubrania' },
+    { w: 'wóz', a: 'ó', c: 'Drewniany pojazd ciągnięty przez konia' },
+    { w: 'wózek', a: 'ó', c: 'Mały pojazd do wożenia małych dzieci' },
+    { w: 'ósmy', a: 'ó', c: 'Kolejność po siódmym' },
+    { w: 'ósemka', a: 'ó', c: 'Liczba 8' },
+    { w: 'późno', a: 'ó', c: 'Nie wcześnie, po wyznaczonej porze' },
+    { w: 'późny', a: 'ó', c: 'Taki, który nadchodzi po czasie' },
+    { w: 'bóbr', a: 'ó', c: 'Duże brązowe zwierzę, buduje tamy na rzekach' },
+    { w: 'wróg', a: 'ó', c: 'Przeciwnik, nieprzyjaciel' },
+    { w: 'wróć', a: 'ó', c: 'Rozkaz: idź z powrotem' },
+    { w: 'żółty', a: 'ó', c: 'Kolor słońca i cytryny' },
+    { w: 'żółw', a: 'ó', c: 'Zwierzę z zieloną skorupą' },
+    { w: 'skóra', a: 'ó', c: 'Zewnętrzna powłoka naszego ciała' },
+    { w: 'córka', a: 'ó', c: 'Dziewczynka w stosunku do swoich rodziców' },
+    { w: 'łódka', a: 'ó', c: 'Mały statek, pływamy nim po jeziorze' },
+    { w: 'główka', a: 'ó', c: 'Mała głowa lub kulka na szpilce' },
+    { w: 'stróż', a: 'ó', c: 'Osoba pilnująca budynku w nocy' },
+    { w: 'próba', a: 'ó', c: 'Ćwiczenie przed spektaklem lub próbowanie czegoś' },
+    { w: 'różowy', a: 'ó', c: 'Kolor mieszanki białego i czerwonego' },
+    { w: 'różny', a: 'ó', c: 'Inny, odmienny od czegoś' },
+    { w: 'podróż', a: 'ó', c: 'Wyjazd w dalekie miejsca' },
+    { w: 'dróżka', a: 'ó', c: 'Wąska ścieżka przez las lub ogród' },
+    { w: 'wróżka', a: 'ó', c: 'Postać z bajki, która spełnia życzenia' },
+    { w: 'królewna', a: 'ó', c: 'Córka króla, bohaterka wielu bajek' },
+    { w: 'królestwo', a: 'ó', c: 'Kraj rządzony przez króla' },
+    { w: 'północ', a: 'ó', c: 'Kierunek świata, przeciwieństwo południa' },
+    { w: 'spółka', a: 'ó', c: 'Firma założona przez kilka osób razem' },
+    { w: 'móc', a: 'ó', c: 'Być w stanie coś zrobić' },
+    { w: 'skrót', a: 'ó', c: 'Krótszy sposób zapisu lub drogi' },
+    { w: 'córeczka', a: 'ó', c: 'Zdrobnienie od córka' },
+    { w: 'podwórko', a: 'ó', c: 'Plac przy domu, gdzie można się bawić' },
+    { w: 'Józef', a: 'ó', c: 'Imię chłopca (wielka litera!)' },
+    { w: 'Łódź', a: 'ó', c: 'Duże miasto w środkowej Polsce' },
+    { w: 'jaskółka', a: 'ó', c: 'Mały czarno-biały ptak, lata nad polami' },
+    { w: 'czółno', a: 'ó', c: 'Wąska łódka z wydrążonego pnia' },
+    { w: 'szczegół', a: 'ó', c: 'Drobny element, mała część czegoś' },
+    { w: 'pióro', a: 'ó', c: 'Element, którym pokryte są ptaki, albo długopis' },
+    // U words
+    { w: 'ulica', a: 'u', c: 'Droga w mieście, przy niej stoją domy' },
+    { w: 'ucho', a: 'u', c: 'Narząd słuchu, mamy ich dwa' },
+    { w: 'burak', a: 'u', c: 'Czerwone warzywo, używamy do barszczu' },
+    { w: 'kura', a: 'u', c: 'Ptak domowy, znosi jajka' },
+    { w: 'kubek', a: 'u', c: 'Naczynie, pijemy z niego herbatę' },
+    { w: 'tulipan', a: 'u', c: 'Wiosenny kwiat na długiej łodydze' },
+    { w: 'usta', a: 'u', c: 'Narząd do jedzenia i mówienia' },
+    { w: 'mucha', a: 'u', c: 'Mały latający owad' },
+    { w: 'buty', a: 'u', c: 'Wkładamy je na nogi' },
+    { w: 'buzia', a: 'u', c: 'Dziecięce słowo na twarz' },
+    { w: 'budka', a: 'u', c: 'Mała skrzynka, np. dla pszczoły' },
+    { w: 'bułka', a: 'u', c: 'Małe okrągłe pieczywo' },
+    { w: 'kurtka', a: 'u', c: 'Okrycie wierzchnie na wiosnę i jesień' },
+    { w: 'kurnik', a: 'u', c: 'Budynek dla kur na wsi' },
+    { w: 'suma', a: 'u', c: 'Wynik dodawania' },
+    { w: 'sukienka', a: 'u', c: 'Ubranie dla dziewczynki' },
+    { w: 'sufit', a: 'u', c: 'Górna część pokoju' },
+    { w: 'futro', a: 'u', c: 'Zimowe okrycie z futra' },
+    { w: 'furtka', a: 'u', c: 'Mała brama w ogrodzeniu' },
+    { w: 'kukułka', a: 'u', c: 'Ptak leśny, mówi ku-ku' },
+    { w: 'numer', a: 'u', c: 'Liczba identyfikująca, np. domu' },
+    { w: 'nutka', a: 'u', c: 'Symbol dźwięku w muzyce' },
+    { w: 'nurek', a: 'u', c: 'Osoba pływająca pod wodą' },
+    { w: 'puchar', a: 'u', c: 'Nagroda za zwycięstwo, w kształcie kielicha' },
+    { w: 'pudełko', a: 'u', c: 'Kartonowy lub plastikowy pojemnik z pokrywką' },
+    { w: 'puszek', a: 'u', c: 'Mięciutkie futerko' },
+    { w: 'turysta', a: 'u', c: 'Osoba podróżująca dla przyjemności' },
+    { w: 'tuba', a: 'u', c: 'Instrument dęty lub rura' },
+    { w: 'lupa', a: 'u', c: 'Szkło powiększające' },
+    { w: 'lustro', a: 'u', c: 'Gładka tafla, widzimy w nim swoje odbicie' },
+    { w: 'lusterko', a: 'u', c: 'Małe lustro' },
+    { w: 'muszelka', a: 'u', c: 'Twarda osłona ślimaka morskiego' },
+    { w: 'muzyka', a: 'u', c: 'Dźwięki ułożone w melodię' },
+    { w: 'szukać', a: 'u', c: 'Próbować coś znaleźć' },
+    { w: 'szczur', a: 'u', c: 'Duży szary gryzoń' },
+    { w: 'wujek', a: 'u', c: 'Brat mamy lub taty' },
+    { w: 'kulka', a: 'u', c: 'Mała okrągła rzecz' },
+    { w: 'gulasz', a: 'u', c: 'Mięsne danie z sosem, węgierskie' },
+    { w: 'klucz', a: 'u', c: 'Metalowy przedmiot do otwierania zamków' },
+    { w: 'kurz', a: 'u', c: 'Szary pył osiadający na meblach' },
+    { w: 'ubranie', a: 'u', c: 'Rzeczy, które nosimy' },
+    { w: 'ulubiony', a: 'u', c: 'Najbardziej lubiany' },
+    { w: 'buda', a: 'u', c: 'Domek dla psa' },
+    { w: 'rudy', a: 'u', c: 'Kolor ceglasty, np. rudy lis' },
+    { w: 'duma', a: 'u', c: 'Uczucie, gdy coś nam wychodzi świetnie' },
+    { w: 'puma', a: 'u', c: 'Duży kot z Ameryki Południowej' },
+    { w: 'mundur', a: 'u', c: 'Strój służbowy, np. policjanta' },
+    { w: 'chmura', a: 'u', c: 'Biały kłąb na niebie' },
+  ],
+  a_e: [
+    // Ą words
+    { w: 'ząb', a: 'ą', c: 'Jest ich w ustach dużo, boli gdy go nie myjemy' },
+    { w: 'ząbek', a: 'ą', c: 'Mały ząb lub ząbek czosnku' },
+    { w: 'dąb', a: 'ą', c: 'Drzewo, z którego pochodzi żołądź' },
+    { w: 'mąka', a: 'ą', c: 'Biały proszek do pieczenia ciast' },
+    { w: 'wąż', a: 'ą', c: 'Długie zwierzę bez nóg, pełza po ziemi' },
+    { w: 'trąba', a: 'ą', c: 'Nos słonia albo instrument muzyczny' },
+    { w: 'trąbka', a: 'ą', c: 'Mały instrument dęty' },
+    { w: 'ląd', a: 'ą', c: 'Teren ziemi, w odróżnieniu od morza' },
+    { w: 'kąpiel', a: 'ą', c: 'Mycie się w wannie lub basenie' },
+    { w: 'prąd', a: 'ą', c: 'Energia elektryczna w przewodach' },
+    { w: 'wąs', a: 'ą', c: 'Włosy nad górną wargą u mężczyzn' },
+    { w: 'gąska', a: 'ą', c: 'Młoda gęś' },
+    { w: 'sąsiad', a: 'ą', c: 'Osoba mieszkająca obok nas' },
+    { w: 'kąt', a: 'ą', c: 'Miejsce, gdzie spotykają się dwie ściany' },
+    { w: 'mądrość', a: 'ą', c: 'Wiedza i doświadczenie' },
+    { w: 'bądź', a: 'ą', c: 'Rozkaz: ... grzeczny!' },
+    { w: 'kąsać', a: 'ą', c: 'Gryźć, np. pies kąsa' },
+    { w: 'pąk', a: 'ą', c: 'Zawinięty kwiat, jeszcze nierozwinięty' },
+    { w: 'wąski', a: 'ą', c: 'Nie szeroki, ciasny' },
+    { w: 'kąsek', a: 'ą', c: 'Mały kawałek czegoś, kęs jedzenia' },
+    { w: 'mąż', a: 'ą', c: 'Mężczyzna, który jest żonaty' },
+    { w: 'łąka', a: 'ą', c: 'Zielony teren z trawą, pasą się tam krowy' },
+    { w: 'dąbrowa', a: 'ą', c: 'Las dębowy, gaj dębowy' },
+    { w: 'kłąb', a: 'ą', c: 'Splątana masa, np. kłąb wełny' },
+    { w: 'gałąź', a: 'ą', c: 'Odgałęzienie drzewa' },
+    { w: 'żołądź', a: 'ą', c: 'Owoc dębu, zjada go wiewiórka' },
+    { w: 'sąd', a: 'ą', c: 'Instytucja, gdzie rozstrzyga się spory' },
+    { w: 'rząd', a: 'ą', c: 'Rada ministrów' },
+    { w: 'mądrala', a: 'ą', c: 'Ktoś, kto udaje mądrego' },
+    { w: 'ssą', a: 'ą', c: 'Tak robią niemowlęta przy butelce — ... mleko' },
+    { w: 'idą', a: 'ą', c: 'Oni właśnie ... do szkoły' },
+    { w: 'mają', a: 'ą', c: 'Oni ... nową zabawkę' },
+    { w: 'piszą', a: 'ą', c: 'Dzieci ... list do babci' },
+    { w: 'kąpać', a: 'ą', c: 'Myć kogoś lub coś w wodzie' },
+    { w: 'oglądać', a: 'ą', c: 'Patrzeć na coś, np. film w telewizji' },
+    { w: 'wąsaty', a: 'ą', c: 'Mający wąsy' },
+    { w: 'błądzić', a: 'ą', c: 'Nie wiedzieć, którędy iść, gubić drogę' },
+    { w: 'ciągnąć', a: 'ą', c: 'Przemieszczać coś do siebie siłą' },
+    { w: 'piąty', a: 'ą', c: 'Kolejność po czwartym' },
+    { w: 'dziesiąty', a: 'ą', c: 'Kolejność po dziewiątym' },
+    // Ę words
+    { w: 'ręka', a: 'ę', c: 'Kończyna górna, ma pięć palców' },
+    { w: 'ręcznik', a: 'ę', c: 'Tym wycieramy się po kąpieli' },
+    { w: 'tęcza', a: 'ę', c: 'Kolorowe łuki na niebie po deszczu' },
+    { w: 'gęś', a: 'ę', c: 'Biały ptak domowy, większy od kaczki' },
+    { w: 'wędka', a: 'ę', c: 'Kij z żyłką do łowienia ryb' },
+    { w: 'pędzel', a: 'ę', c: 'Narzędzie do malowania' },
+    { w: 'lęk', a: 'ę', c: 'Uczucie strachu' },
+    { w: 'gęsty', a: 'ę', c: 'Zbity, nie rzadki, np. gęsty las' },
+    { w: 'dębina', a: 'ę', c: 'Drewno z dębu' },
+    { w: 'pięta', a: 'ę', c: 'Tylna, dolna część stopy' },
+    { w: 'pępek', a: 'ę', c: 'Ślad po pępowinie na brzuchu' },
+    { w: 'dęby', a: 'ę', c: 'Liczba mnoga od dąb' },
+    { w: 'więcej', a: 'ę', c: 'Nie mniej, ale...' },
+    { w: 'wędlina', a: 'ę', c: 'Mięso przetworzone: szynka, kiełbasa' },
+    { w: 'węgiel', a: 'ę', c: 'Czarny kamień do ogrzewania' },
+    { w: 'pęk', a: 'ę', c: 'Wiązka czegoś, np. kwiatów' },
+    { w: 'sędzia', a: 'ę', c: 'Osoba rozstrzygająca spory' },
+    { w: 'węzeł', a: 'ę', c: 'Supełek na sznurku' },
+    { w: 'pęcherz', a: 'ę', c: 'Bańka na skórze lub narząd' },
+    { w: 'pędzić', a: 'ę', c: 'Biec bardzo szybko' },
+    { w: 'kęs', a: 'ę', c: 'Jeden kawałek jedzenia w ustach' },
+    { w: 'zęby', a: 'ę', c: 'Liczba mnoga od ząb' },
+    { w: 'Węgry', a: 'ę', c: 'Kraj sąsiadujący z Polską na południu' },
+    { w: 'gęstwina', a: 'ę', c: 'Gęsty las, zarośla' },
+    { w: 'wędrowiec', a: 'ę', c: 'Ktoś, kto podróżuje pieszo' },
+    { w: 'bęben', a: 'ę', c: 'Instrument perkusyjny' },
+    { w: 'pęczek', a: 'ę', c: 'Mały pęk, np. pietruszki' },
+    { w: 'mięso', a: 'ę', c: 'Część zwierzęcia używana do jedzenia' },
+    { w: 'święto', a: 'ę', c: 'Dzień wolny, uroczystość' },
+    { w: 'gęba', a: 'ę', c: 'Potoczne słowo na twarz' },
+    { w: 'pętla', a: 'ę', c: 'Pętelka lub trasa autobusowa w kółko' },
+    { w: 'pięść', a: 'ę', c: 'Zaciśnięta ręka' },
+    { w: 'węższy', a: 'ę', c: 'Stopień wyższy od wąski' },
+    { w: 'piękny', a: 'ę', c: 'Bardzo ładny' },
+    { w: 'kępa', a: 'ę', c: 'Grupka roślin rosnących blisko siebie, np. kępa traw' },
+    { w: 'męczyć', a: 'ę', c: 'Wyczerpywać kogoś lub siebie' },
+    { w: 'dęty', a: 'ę', c: 'Instrument muzyczny grany ustami' },
+    { w: 'więzień', a: 'ę', c: 'Osoba pozbawiona wolności' },
+    { w: 'rękaw', a: 'ę', c: 'Część bluzki lub koszuli, w której jest ręka' },
+    { w: 'mędrzec', a: 'ę', c: 'Bardzo mądra osoba' },
+  ]
+};
+
+
+const SPEECH_WORDS = [
+  { w: 'pies', type: 'rzeczownik' },
+  { w: 'kot', type: 'rzeczownik' },
+  { w: 'dom', type: 'rzeczownik' },
+  { w: 'szkoła', type: 'rzeczownik' },
+  { w: 'książka', type: 'rzeczownik' },
+  { w: 'zeszyt', type: 'rzeczownik' },
+  { w: 'ołówek', type: 'rzeczownik' },
+  { w: 'plecak', type: 'rzeczownik' },
+  { w: 'ławka', type: 'rzeczownik' },
+  { w: 'krzesło', type: 'rzeczownik' },
+  { w: 'stół', type: 'rzeczownik' },
+  { w: 'okno', type: 'rzeczownik' },
+  { w: 'drzwi', type: 'rzeczownik' },
+  { w: 'lampka', type: 'rzeczownik' },
+  { w: 'kwiat', type: 'rzeczownik' },
+  { w: 'drzewo', type: 'rzeczownik' },
+  { w: 'las', type: 'rzeczownik' },
+  { w: 'rzeka', type: 'rzeczownik' },
+  { w: 'jezioro', type: 'rzeczownik' },
+  { w: 'morze', type: 'rzeczownik' },
+  { w: 'góra', type: 'rzeczownik' },
+  { w: 'droga', type: 'rzeczownik' },
+  { w: 'samochód', type: 'rzeczownik' },
+  { w: 'rower', type: 'rzeczownik' },
+  { w: 'pociąg', type: 'rzeczownik' },
+  { w: 'samolot', type: 'rzeczownik' },
+  { w: 'statek', type: 'rzeczownik' },
+  { w: 'miasto', type: 'rzeczownik' },
+  { w: 'wieś', type: 'rzeczownik' },
+  { w: 'ogród', type: 'rzeczownik' },
+  { w: 'podwórko', type: 'rzeczownik' },
+  { w: 'piłka', type: 'rzeczownik' },
+  { w: 'zabawka', type: 'rzeczownik' },
+  { w: 'lalka', type: 'rzeczownik' },
+  { w: 'klocek', type: 'rzeczownik' },
+  { w: 'gra', type: 'rzeczownik' },
+  { w: 'komputer', type: 'rzeczownik' },
+  { w: 'telefon', type: 'rzeczownik' },
+  { w: 'zegarek', type: 'rzeczownik' },
+  { w: 'but', type: 'rzeczownik' },
+  { w: 'czapka', type: 'rzeczownik' },
+  { w: 'kurtka', type: 'rzeczownik' },
+  { w: 'spodnie', type: 'rzeczownik' },
+  { w: 'koszulka', type: 'rzeczownik' },
+  { w: 'ręka', type: 'rzeczownik' },
+  { w: 'noga', type: 'rzeczownik' },
+  { w: 'głowa', type: 'rzeczownik' },
+  { w: 'oko', type: 'rzeczownik' },
+  { w: 'ucho', type: 'rzeczownik' },
+  { w: 'nos', type: 'rzeczownik' },
+  { w: 'bułka', type: 'rzeczownik' },
+  { w: 'chleb', type: 'rzeczownik' },
+  { w: 'ser', type: 'rzeczownik' },
+  { w: 'mleko', type: 'rzeczownik' },
+  { w: 'woda', type: 'rzeczownik' },
+  { w: 'zupa', type: 'rzeczownik' },
+  { w: 'jabłko', type: 'rzeczownik' },
+  { w: 'banan', type: 'rzeczownik' },
+  { w: 'marchewka', type: 'rzeczownik' },
+  { w: 'ziemniak', type: 'rzeczownik' },
+  { w: 'talerz', type: 'rzeczownik' },
+  { w: 'kubek', type: 'rzeczownik' },
+  { w: 'łyżka', type: 'rzeczownik' },
+  { w: 'widelec', type: 'rzeczownik' },
+  { w: 'nóż', type: 'rzeczownik' },
+  { w: 'mama', type: 'rzeczownik' },
+  { w: 'tata', type: 'rzeczownik' },
+  { w: 'brat', type: 'rzeczownik' },
+  { w: 'siostra', type: 'rzeczownik' },
+  { w: 'babcia', type: 'rzeczownik' },
+  { w: 'dziadek', type: 'rzeczownik' },
+  { w: 'dziecko', type: 'rzeczownik' },
+  { w: 'uczeń', type: 'rzeczownik' },
+  { w: 'nauczyciel', type: 'rzeczownik' },
+  { w: 'lekarz', type: 'rzeczownik' },
+  { w: 'kucharz', type: 'rzeczownik' },
+  { w: 'strażak', type: 'rzeczownik' },
+  { w: 'policjant', type: 'rzeczownik' },
+  { w: 'ptak', type: 'rzeczownik' },
+  { w: 'ryba', type: 'rzeczownik' },
+  { w: 'koń', type: 'rzeczownik' },
+  { w: 'krowa', type: 'rzeczownik' },
+  { w: 'mysz', type: 'rzeczownik' },
+  { w: 'żaba', type: 'rzeczownik' },
+  { w: 'motyl', type: 'rzeczownik' },
+  { w: 'pszczoła', type: 'rzeczownik' },
+  { w: 'słońce', type: 'rzeczownik' },
+  { w: 'księżyc', type: 'rzeczownik' },
+  { w: 'gwiazda', type: 'rzeczownik' },
+  { w: 'chmura', type: 'rzeczownik' },
+  { w: 'deszcz', type: 'rzeczownik' },
+  { w: 'śnieg', type: 'rzeczownik' },
+  { w: 'wiatr', type: 'rzeczownik' },
+  { w: 'ogień', type: 'rzeczownik' },
+  { w: 'czas', type: 'rzeczownik' },
+  { w: 'dzień', type: 'rzeczownik' },
+  { w: 'noc', type: 'rzeczownik' },
+  { w: 'ranek', type: 'rzeczownik' },
+  { w: 'wieczór', type: 'rzeczownik' },
+  { w: 'wakacje', type: 'rzeczownik' },
+  { w: 'przygoda', type: 'rzeczownik' },
+  { w: 'biegać', type: 'czasownik' },
+  { w: 'skakać', type: 'czasownik' },
+  { w: 'chodzić', type: 'czasownik' },
+  { w: 'iść', type: 'czasownik' },
+  { w: 'jechać', type: 'czasownik' },
+  { w: 'pływać', type: 'czasownik' },
+  { w: 'latać', type: 'czasownik' },
+  { w: 'siedzieć', type: 'czasownik' },
+  { w: 'stać', type: 'czasownik' },
+  { w: 'leżeć', type: 'czasownik' },
+  { w: 'spać', type: 'czasownik' },
+  { w: 'budzić', type: 'czasownik' },
+  { w: 'jeść', type: 'czasownik' },
+  { w: 'pić', type: 'czasownik' },
+  { w: 'gotować', type: 'czasownik' },
+  { w: 'piec', type: 'czasownik' },
+  { w: 'kroić', type: 'czasownik' },
+  { w: 'myć', type: 'czasownik' },
+  { w: 'czesać', type: 'czasownik' },
+  { w: 'ubierać', type: 'czasownik' },
+  { w: 'rysować', type: 'czasownik' },
+  { w: 'malować', type: 'czasownik' },
+  { w: 'pisać', type: 'czasownik' },
+  { w: 'czytać', type: 'czasownik' },
+  { w: 'liczyć', type: 'czasownik' },
+  { w: 'uczyć', type: 'czasownik' },
+  { w: 'myśleć', type: 'czasownik' },
+  { w: 'pytać', type: 'czasownik' },
+  { w: 'odpowiadać', type: 'czasownik' },
+  { w: 'mówić', type: 'czasownik' },
+  { w: 'krzyczeć', type: 'czasownik' },
+  { w: 'szeptać', type: 'czasownik' },
+  { w: 'patrzeć', type: 'czasownik' },
+  { w: 'widzieć', type: 'czasownik' },
+  { w: 'słyszeć', type: 'czasownik' },
+  { w: 'słuchać', type: 'czasownik' },
+  { w: 'wąchać', type: 'czasownik' },
+  { w: 'dotykać', type: 'czasownik' },
+  { w: 'brać', type: 'czasownik' },
+  { w: 'dawać', type: 'czasownik' },
+  { w: 'nosić', type: 'czasownik' },
+  { w: 'rzucać', type: 'czasownik' },
+  { w: 'łapać', type: 'czasownik' },
+  { w: 'kopać', type: 'czasownik' },
+  { w: 'ciągnąć', type: 'czasownik' },
+  { w: 'pchać', type: 'czasownik' },
+  { w: 'otwierać', type: 'czasownik' },
+  { w: 'zamykać', type: 'czasownik' },
+  { w: 'szukać', type: 'czasownik' },
+  { w: 'znajdować', type: 'czasownik' },
+  { w: 'gubić', type: 'czasownik' },
+  { w: 'kupować', type: 'czasownik' },
+  { w: 'sprzedawać', type: 'czasownik' },
+  { w: 'płacić', type: 'czasownik' },
+  { w: 'budować', type: 'czasownik' },
+  { w: 'naprawiać', type: 'czasownik' },
+  { w: 'psuć', type: 'czasownik' },
+  { w: 'sprzątać', type: 'czasownik' },
+  { w: 'odkurzać', type: 'czasownik' },
+  { w: 'zamiatać', type: 'czasownik' },
+  { w: 'prać', type: 'czasownik' },
+  { w: 'prasować', type: 'czasownik' },
+  { w: 'podlewać', type: 'czasownik' },
+  { w: 'sadzić', type: 'czasownik' },
+  { w: 'rosnąć', type: 'czasownik' },
+  { w: 'kwitnąć', type: 'czasownik' },
+  { w: 'spadać', type: 'czasownik' },
+  { w: 'lecieć', type: 'czasownik' },
+  { w: 'padać', type: 'czasownik' },
+  { w: 'świecić', type: 'czasownik' },
+  { w: 'grzać', type: 'czasownik' },
+  { w: 'marznąć', type: 'czasownik' },
+  { w: 'lubić', type: 'czasownik' },
+  { w: 'kochać', type: 'czasownik' },
+  { w: 'chcieć', type: 'czasownik' },
+  { w: 'musieć', type: 'czasownik' },
+  { w: 'móc', type: 'czasownik' },
+  { w: 'umieć', type: 'czasownik' },
+  { w: 'znać', type: 'czasownik' },
+  { w: 'pamiętać', type: 'czasownik' },
+  { w: 'zapominać', type: 'czasownik' },
+  { w: 'pomagać', type: 'czasownik' },
+  { w: 'dziękować', type: 'czasownik' },
+  { w: 'przepraszać', type: 'czasownik' },
+  { w: 'czekać', type: 'czasownik' },
+  { w: 'zaczynać', type: 'czasownik' },
+  { w: 'kończyć', type: 'czasownik' },
+  { w: 'wygrywać', type: 'czasownik' },
+  { w: 'przegrywać', type: 'czasownik' },
+  { w: 'ćwiczyć', type: 'czasownik' },
+  { w: 'tańczyć', type: 'czasownik' },
+  { w: 'śpiewać', type: 'czasownik' },
+  { w: 'grać', type: 'czasownik' },
+  { w: 'odpoczywać', type: 'czasownik' },
+  { w: 'podróżować', type: 'czasownik' },
+  { w: 'wracać', type: 'czasownik' },
+  { w: 'zostawać', type: 'czasownik' },
+  { w: 'śmiać', type: 'czasownik' },
+  { w: 'płakać', type: 'czasownik' },
+  { w: 'duży', type: 'przymiotnik' },
+  { w: 'mały', type: 'przymiotnik' },
+  { w: 'wysoki', type: 'przymiotnik' },
+  { w: 'niski', type: 'przymiotnik' },
+  { w: 'długi', type: 'przymiotnik' },
+  { w: 'krótki', type: 'przymiotnik' },
+  { w: 'szeroki', type: 'przymiotnik' },
+  { w: 'wąski', type: 'przymiotnik' },
+  { w: 'gruby', type: 'przymiotnik' },
+  { w: 'chudy', type: 'przymiotnik' },
+  { w: 'ciężki', type: 'przymiotnik' },
+  { w: 'lekki', type: 'przymiotnik' },
+  { w: 'twardy', type: 'przymiotnik' },
+  { w: 'miękki', type: 'przymiotnik' },
+  { w: 'ciepły', type: 'przymiotnik' },
+  { w: 'zimny', type: 'przymiotnik' },
+  { w: 'gorący', type: 'przymiotnik' },
+  { w: 'chłodny', type: 'przymiotnik' },
+  { w: 'mokry', type: 'przymiotnik' },
+  { w: 'suchy', type: 'przymiotnik' },
+  { w: 'czysty', type: 'przymiotnik' },
+  { w: 'brudny', type: 'przymiotnik' },
+  { w: 'jasny', type: 'przymiotnik' },
+  { w: 'ciemny', type: 'przymiotnik' },
+  { w: 'biały', type: 'przymiotnik' },
+  { w: 'czarny', type: 'przymiotnik' },
+  { w: 'czerwony', type: 'przymiotnik' },
+  { w: 'niebieski', type: 'przymiotnik' },
+  { w: 'zielony', type: 'przymiotnik' },
+  { w: 'żółty', type: 'przymiotnik' },
+  { w: 'różowy', type: 'przymiotnik' },
+  { w: 'fioletowy', type: 'przymiotnik' },
+  { w: 'pomarańczowy', type: 'przymiotnik' },
+  { w: 'brązowy', type: 'przymiotnik' },
+  { w: 'szary', type: 'przymiotnik' },
+  { w: 'złoty', type: 'przymiotnik' },
+  { w: 'srebrny', type: 'przymiotnik' },
+  { w: 'ładny', type: 'przymiotnik' },
+  { w: 'brzydki', type: 'przymiotnik' },
+  { w: 'nowy', type: 'przymiotnik' },
+  { w: 'stary', type: 'przymiotnik' },
+  { w: 'młody', type: 'przymiotnik' },
+  { w: 'szybki', type: 'przymiotnik' },
+  { w: 'wolny', type: 'przymiotnik' },
+  { w: 'głośny', type: 'przymiotnik' },
+  { w: 'cichy', type: 'przymiotnik' },
+  { w: 'wesoły', type: 'przymiotnik' },
+  { w: 'smutny', type: 'przymiotnik' },
+  { w: 'dobry', type: 'przymiotnik' },
+  { w: 'zły', type: 'przymiotnik' },
+  { w: 'miły', type: 'przymiotnik' },
+  { w: 'niemiły', type: 'przymiotnik' },
+  { w: 'grzeczny', type: 'przymiotnik' },
+  { w: 'niegrzeczny', type: 'przymiotnik' },
+  { w: 'mądry', type: 'przymiotnik' },
+  { w: 'głupi', type: 'przymiotnik' },
+  { w: 'łatwy', type: 'przymiotnik' },
+  { w: 'trudny', type: 'przymiotnik' },
+  { w: 'prosty', type: 'przymiotnik' },
+  { w: 'krzywy', type: 'przymiotnik' },
+  { w: 'okrągły', type: 'przymiotnik' },
+  { w: 'kwadratowy', type: 'przymiotnik' },
+  { w: 'ostry', type: 'przymiotnik' },
+  { w: 'tępy', type: 'przymiotnik' },
+  { w: 'słodki', type: 'przymiotnik' },
+  { w: 'kwaśny', type: 'przymiotnik' },
+  { w: 'słony', type: 'przymiotnik' },
+  { w: 'gorzki', type: 'przymiotnik' },
+  { w: 'pyszny', type: 'przymiotnik' },
+  { w: 'niesmaczny', type: 'przymiotnik' },
+  { w: 'głodny', type: 'przymiotnik' },
+  { w: 'syty', type: 'przymiotnik' },
+  { w: 'zdrowy', type: 'przymiotnik' },
+  { w: 'chory', type: 'przymiotnik' },
+  { w: 'silny', type: 'przymiotnik' },
+  { w: 'słaby', type: 'przymiotnik' },
+  { w: 'odważny', type: 'przymiotnik' },
+  { w: 'strachliwy', type: 'przymiotnik' },
+  { w: 'spokojny', type: 'przymiotnik' },
+  { w: 'nerwowy', type: 'przymiotnik' },
+  { w: 'pracowity', type: 'przymiotnik' },
+  { w: 'leniwy', type: 'przymiotnik' },
+  { w: 'bogaty', type: 'przymiotnik' },
+  { w: 'biedny', type: 'przymiotnik' },
+  { w: 'pełny', type: 'przymiotnik' },
+  { w: 'pusty', type: 'przymiotnik' },
+  { w: 'otwarty', type: 'przymiotnik' },
+  { w: 'zamknięty', type: 'przymiotnik' },
+  { w: 'daleki', type: 'przymiotnik' },
+  { w: 'bliski', type: 'przymiotnik' },
+  { w: 'pierwszy', type: 'przymiotnik' },
+  { w: 'ostatni', type: 'przymiotnik' },
+  { w: 'prawy', type: 'przymiotnik' },
+  { w: 'lewy', type: 'przymiotnik' },
+  { w: 'bezpieczny', type: 'przymiotnik' },
+  { w: 'niebezpieczny', type: 'przymiotnik' },
+  { w: 'ważny', type: 'przymiotnik' },
+  { w: 'ciekawy', type: 'przymiotnik' },
+  { w: 'nudny', type: 'przymiotnik' },
+  { w: 'śmieszny', type: 'przymiotnik' }
+];
+
+const SPEECH_EXPLANATIONS = {
+  rzeczownik: 'Rzeczownik odpowiada na pytanie: kto? co?',
+  czasownik: 'Czasownik mówi, co ktoś robi albo co się dzieje.',
+  przymiotnik: 'Przymiotnik odpowiada na pytanie: jaki? jaka? jakie?'
+};
+
+const CHAPTER_INFO = {
+  rz_z: { name: 'RZ i Ż', emoji: '🌊', badge: '🌊 RZ i Ż' },
+  ch_h: { name: 'CH i H', emoji: '🏠', badge: '🏠 CH i H' },
+  u_o: { name: 'U i Ó', emoji: '⛰️', badge: '⛰️ U i Ó' },
+  a_e: { name: 'ą i ę', emoji: '⭐', badge: '⭐ ą i ę' }
+};
+
+const WRONG_LETTERS = {
+  'rz': 'ż',
+  'ż': 'rz',
+  'ch': 'h',
+  'h': 'ch',
+  'ó': 'u',
+  'u': 'ó',
+  'ą': 'on',
+  'ę': 'en'
+};
+
+const EXPLANATIONS = {
+  'rz': 'piszemy przez RZ',
+  'ż': 'piszemy przez Ż',
+  'ch': 'piszemy przez CH',
+  'h': 'piszemy przez samo H',
+  'ó': 'piszemy przez Ó',
+  'u': 'piszemy przez U',
+  'ą': 'piszemy przez Ą',
+  'ę': 'piszemy przez Ę'
+};
+
+// ===========================
+// STAN GRY
+// ===========================
+let state = {};
+let stats = loadStats();
+let playerName = loadPlayerName();
+
+// ===========================
+// LOCALSTORAGE
+// ===========================
+function makeSubjectStats(src) {
+  return {
+    totalPoints: (src && src.totalPoints) || 0,
+    bestStreak: (src && src.bestStreak) || 0,
+    gamesPlayed: (src && src.gamesPlayed) || 0
+  };
+}
+
+function loadStats() {
+  try {
+    const s = JSON.parse(localStorage.getItem('mistrzOrtografii') || '{}');
+    const basePolish = s.polish || { totalPoints: s.totalPoints || 0, bestStreak: s.bestStreak || 0, gamesPlayed: s.gamesPlayed || 0 };
+    const baseMath = s.math || { totalPoints: 0, bestStreak: 0, gamesPlayed: 0 };
+    return {
+      totalPoints: s.totalPoints || ((basePolish.totalPoints || 0) + (baseMath.totalPoints || 0)),
+      bestStreak: s.bestStreak || Math.max(basePolish.bestStreak || 0, baseMath.bestStreak || 0),
+      gamesPlayed: s.gamesPlayed || ((basePolish.gamesPlayed || 0) + (baseMath.gamesPlayed || 0)),
+      polish: makeSubjectStats(basePolish),
+      math: makeSubjectStats(baseMath),
+      chapterGames: s.chapterGames || { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 },
+      modeGames: s.modeGames || {},
+      mathRangeGames: s.mathRangeGames || { math_0_50: 0, math_50_100: 0, math_0_100: 0 },
+      mathModeGames: s.mathModeGames || {}
+    };
+  } catch (e) {
+    return { totalPoints: 0, bestStreak: 0, gamesPlayed: 0, polish: makeSubjectStats(), math: makeSubjectStats(), chapterGames: { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 }, modeGames: {}, mathRangeGames: { math_0_50: 0, math_50_100: 0, math_0_100: 0 }, mathModeGames: {} };
+  }
+}
+function saveStats() { try { localStorage.setItem('mistrzOrtografii', JSON.stringify(stats)); } catch {} }
+function loadPlayerName() { try { return localStorage.getItem('mistrzOrtografiiName') || ''; } catch { return ''; } }
+function savePlayerNameToStorage(name) { try { localStorage.setItem('mistrzOrtografiiName', name); } catch {} }
+
+// ===========================
+// IMIĘ I MENU
+// ===========================
+function savePlayerName() {
+  const input = document.getElementById('playerNameInput');
+  let name = input.value.trim();
+  if (!name) name = 'Mistrzu';
+  if (name.length > 20) name = name.substring(0, 20);
+  playerName = name;
+  savePlayerNameToStorage(name);
+  document.getElementById('greetingName').textContent = name;
+  showScreen('subjectSelect');
+}
+function changeName() {
+  document.getElementById('playerNameInput').value = playerName === 'Mistrzu' ? '' : playerName;
+  showScreen('welcome');
+  setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
+}
+function updateHomeStats() {
+  const pStats = stats.polish || makeSubjectStats(stats);
+  document.getElementById('totalPoints').textContent = pStats.totalPoints;
+  document.getElementById('bestStreak').textContent = pStats.bestStreak;
+  document.getElementById('gamesPlayed').textContent = pStats.gamesPlayed;
+  document.getElementById('greetingName').textContent = playerName || 'Mistrzu';
+  const subjectName = document.getElementById('subjectGreetingName');
+  if (subjectName) subjectName.textContent = playerName || 'Mistrzu';
+  const mathName = document.getElementById('mathGreetingName');
+  if (mathName) mathName.textContent = playerName || 'Mistrzu';
+  if (document.getElementById('mathTotalPoints')) {
+    const mStats = stats.math || makeSubjectStats();
+    document.getElementById('mathTotalPoints').textContent = mStats.totalPoints;
+    document.getElementById('mathBestStreak').textContent = mStats.bestStreak;
+    document.getElementById('mathGamesPlayed').textContent = mStats.gamesPlayed;
+  }
+}
+function updateChapterProgress() {
+  for (const ch of Object.keys(CHAPTER_INFO)) {
+    const el = document.getElementById('progress-' + ch);
+    if (el) el.textContent = 'Rund: ' + (stats.chapterGames[ch] || 0);
+  }
+  const speechEl = document.getElementById('progress-speech');
+  if (speechEl) {
+    const mg = stats.modeGames || {};
+    speechEl.textContent = 'Łatwy: ' + (mg.speech || 0) + ' · Trudny: ' + (mg.speechHard || 0);
+  }
+  const mathRanges = stats.mathRangeGames || {};
+  for (const r of Object.keys(MATH_RANGES)) {
+    const el = document.getElementById('progress-' + r);
+    if (el) el.textContent = 'Rund: ' + (mathRanges[r] || 0);
+  }
+}
+
+let resetScope = 'all';
+
+function emptyStats() {
+  return {
+    totalPoints: 0,
+    bestStreak: 0,
+    gamesPlayed: 0,
+    polish: makeSubjectStats(),
+    math: makeSubjectStats(),
+    chapterGames: { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 },
+    modeGames: {},
+    mathRangeGames: { math_0_50: 0, math_50_100: 0, math_0_100: 0 },
+    mathModeGames: {}
+  };
+}
+
+function recalcGlobalStats() {
+  const p = stats.polish || makeSubjectStats();
+  const m = stats.math || makeSubjectStats();
+  stats.totalPoints = (p.totalPoints || 0) + (m.totalPoints || 0);
+  stats.bestStreak = Math.max(p.bestStreak || 0, m.bestStreak || 0);
+  stats.gamesPlayed = (p.gamesPlayed || 0) + (m.gamesPlayed || 0);
+}
+
+function confirmReset(scope = 'all') {
+  resetScope = scope;
+  const modalText = document.getElementById('resetModalText');
+  if (modalText) {
+    if (scope === 'polish') modalText.textContent = 'To usunie punkty, statystyki i trofea z polskiego. Imię oraz matematyka zostają. Czy na pewno?';
+    else if (scope === 'math') modalText.textContent = 'To usunie punkty, statystyki i trofea z matematyki. Imię oraz polski zostają. Czy na pewno?';
+    else modalText.textContent = 'To usunie wszystkie punkty, statystyki i trofea ze wszystkich przedmiotów. Imię zostaje. Czy na pewno?';
+  }
+  document.getElementById('confirmModal').classList.add('active');
+}
+
+function closeModal() { document.getElementById('confirmModal').classList.remove('active'); }
+
+function doReset() {
+  if (resetScope === 'polish') {
+    stats.polish = makeSubjectStats();
+    stats.chapterGames = { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 };
+    stats.modeGames = {};
+    recalcGlobalStats();
+    saveStats();
+    closeModal();
+    updateHomeStats();
+    updateChapterProgress();
+    renderTrophies();
+    showScreen('home');
+    return;
+  }
+
+  if (resetScope === 'math') {
+    stats.math = makeSubjectStats();
+    stats.mathRangeGames = { math_0_50: 0, math_50_100: 0, math_0_100: 0 };
+    stats.mathModeGames = {};
+    recalcGlobalStats();
+    saveStats();
+    closeModal();
+    updateHomeStats();
+    updateChapterProgress();
+    renderTrophies();
+    showScreen('mathHome');
+    return;
+  }
+
+  stats = emptyStats();
+  saveStats();
+  closeModal();
+  updateHomeStats();
+  updateChapterProgress();
+  renderTrophies();
+  showScreen('subjectSelect');
+}
+
+// ===========================
+// TROFEA
+// ===========================
+const POLISH_TROPHIES = [
+  { id: 'first', icon: '🌟', name: 'Pierwsza gra', desc: 'Ukończ pierwszą rundę z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 1 },
+  { id: 'round5', icon: '🥉', name: '5 rund', desc: 'Rozegraj łącznie 5 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 5 },
+  { id: 'round10', icon: '🥈', name: '10 rund', desc: 'Rozegraj łącznie 10 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 10 },
+  { id: 'round25', icon: '🥇', name: '25 rund', desc: 'Rozegraj łącznie 25 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 25 },
+  { id: 'round50', icon: '🏅', name: '50 rund', desc: 'Rozegraj łącznie 50 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 50 },
+  { id: 'round75', icon: '💫', name: '75 rund', desc: 'Rozegraj łącznie 75 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 75 },
+  { id: 'round100', icon: '👑', name: '100 rund', desc: 'Rozegraj łącznie 100 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 100 },
+  { id: 'streak5', icon: '🔥', name: 'Seria 5', desc: 'Odpowiedz dobrze 5 razy z rzędu w polskim.', check: () => (stats.polish || {}).bestStreak >= 5 },
+  { id: 'streak10', icon: '⚡', name: 'Seria 10', desc: 'Odpowiedz dobrze 10 razy z rzędu w polskim.', check: () => (stats.polish || {}).bestStreak >= 10 },
+  { id: 'rzz', icon: '🌊', name: 'Mistrz RZ-Ż', desc: 'Ukończ 3 rundy w rozdziale RZ i Ż.', check: () => (stats.chapterGames.rz_z || 0) >= 3 },
+  { id: 'chh', icon: '🏠', name: 'Mistrz CH-H', desc: 'Ukończ 3 rundy w rozdziale CH i H.', check: () => (stats.chapterGames.ch_h || 0) >= 3 },
+  { id: 'uo', icon: '⛰️', name: 'Mistrz U-Ó', desc: 'Ukończ 3 rundy w rozdziale U i Ó.', check: () => (stats.chapterGames.u_o || 0) >= 3 },
+  { id: 'ae', icon: '⭐', name: 'Mistrz ą-ę', desc: 'Ukończ 3 rundy w rozdziale ą i ę.', check: () => (stats.chapterGames.a_e || 0) >= 3 },
+  { id: 'speech1', icon: '🧩', name: 'Gramatyczny start', desc: 'Ukończ rundę w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 1 },
+  { id: 'speech3', icon: '📚', name: 'Znawca części mowy', desc: 'Ukończ 3 rundy w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 3 },
+  { id: 'speech10', icon: '🧠', name: 'Profesor słówek', desc: 'Ukończ 10 rund w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 10 },
+  { id: 'speechHard3', icon: '🎲', name: 'Tasowacz pojęć', desc: 'Ukończ 3 rundy w trudniejszych częściach mowy.', check: () => ((stats.modeGames || {}).speechHard || 0) >= 3 },
+  { id: 'points500', icon: '💎', name: '500 punktów', desc: 'Zdobądź łącznie 500 punktów w polskim.', check: () => (stats.polish || {}).totalPoints >= 500 },
+  { id: 'master', icon: '🏆', name: 'Mistrz Ortografii', desc: 'Ukończ po 3 rundy w każdym rozdziale i zdobądź 500 punktów z polskiego.', check: () => Object.values(stats.chapterGames || {}).every(v => v >= 3) && (stats.polish || {}).totalPoints >= 500 }
+];
+
+const MATH_TROPHIES = [
+  { id: 'mathFirst', icon: '🌟', name: 'Pierwsza gra', desc: 'Ukończ pierwszą rundę z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 1 },
+  { id: 'mathStreak5', icon: '🔥', name: 'Seria 5', desc: 'Odpowiedz poprawnie 5 razy z rzędu w matematyce.', check: () => (stats.math || {}).bestStreak >= 5 },
+  { id: 'mathStreak10', icon: '⚡', name: 'Seria 10', desc: 'Odpowiedz poprawnie 10 razy z rzędu w matematyce.', check: () => (stats.math || {}).bestStreak >= 10 },
+  { id: 'mathPoints100', icon: '💯', name: '100 punktów', desc: 'Zdobądź łącznie 100 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 100 },
+  { id: 'mathPoints500', icon: '💎', name: '500 punktów', desc: 'Zdobądź łącznie 500 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 500 },
+  { id: 'mathPoints1000', icon: '👑', name: '1000 punktów', desc: 'Zdobądź łącznie 1000 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 1000 },
+  { id: 'mathGames10', icon: '🎮', name: '10 rund', desc: 'Rozegraj łącznie 10 rund z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 10 },
+  { id: 'mathGames25', icon: '🏅', name: '25 rund', desc: 'Rozegraj łącznie 25 rund z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 25 },
+  { id: 'mathMasterOld', icon: '🏆', name: 'Mistrz', desc: 'Uzyskaj serię 20 poprawnych odpowiedzi w matematyce.', check: () => (stats.math || {}).bestStreak >= 20 },
+
+  { id: 'mathEasy3', icon: '🌱', name: 'Spokojny start', desc: 'Ukończ 3 rundy w trybie „Spokojny start”.', check: () => ((stats.mathModeGames || {}).easy || 0) >= 3 },
+  { id: 'mathNormal3', icon: '⚡', name: 'Normalny trening', desc: 'Ukończ 3 rundy w trybie „Normalny trening”.', check: () => ((stats.mathModeGames || {}).normal || 0) >= 3 },
+  { id: 'mathHard3', icon: '🔥', name: 'Wyzwanie mistrza', desc: 'Ukończ 3 rundy w trybie „Wyzwanie mistrza”.', check: () => ((stats.mathModeGames || {}).hard || 0) >= 3 },
+  { id: 'mathSheet3', icon: '📝', name: 'Sprawdzianowiec', desc: 'Ukończ 3 rundy w trybie „Sprawdzian na czas”.', check: () => ((stats.mathModeGames || {}).sheet || 0) >= 3 },
+  { id: 'mathType3', icon: '⌨️', name: 'Klawiaturowiec', desc: 'Ukończ 3 rundy w trybie „Wpisywanie”.', check: () => ((stats.mathModeGames || {}).type || 0) >= 3 },
+  { id: 'mathSurvival3', icon: '💎', name: 'Ocalały', desc: 'Zagraj 3 razy w trybie „Przetrwanie”.', check: () => ((stats.mathModeGames || {}).survival || 0) >= 3 },
+
+  { id: 'math0050Start', icon: '🟢', name: 'Start 0–50', desc: 'Ukończ pierwszą rundę mnożenia w zakresie 0–50.', check: () => ((stats.mathRangeGames || {}).math_0_50 || 0) >= 1 },
+  { id: 'math0050', icon: '🟢', name: 'Mnożenie 0–50', desc: 'Ukończ 3 rundy mnożenia w zakresie 0–50.', check: () => ((stats.mathRangeGames || {}).math_0_50 || 0) >= 3 },
+  { id: 'math50100Start', icon: '🟠', name: 'Start 50–100', desc: 'Ukończ pierwszą rundę mnożenia w zakresie 50–100.', check: () => ((stats.mathRangeGames || {}).math_50_100 || 0) >= 1 },
+  { id: 'math50100', icon: '🟠', name: 'Mnożenie 50–100', desc: 'Ukończ 3 rundy mnożenia w zakresie 50–100.', check: () => ((stats.mathRangeGames || {}).math_50_100 || 0) >= 3 },
+  { id: 'math0100Start', icon: '🔵', name: 'Start 0–100', desc: 'Ukończ pierwszą rundę mnożenia w pełnym zakresie 0–100.', check: () => ((stats.mathRangeGames || {}).math_0_100 || 0) >= 1 },
+  { id: 'math0100', icon: '🔵', name: 'Mnożenie 0–100', desc: 'Ukończ 3 rundy mnożenia w pełnym zakresie 0–100.', check: () => ((stats.mathRangeGames || {}).math_0_100 || 0) >= 3 },
+  { id: 'mathAllModes', icon: '🎮', name: 'Znawca trybów', desc: 'Ukończ po 3 rundy w każdym trybie matematycznym.', check: () => {
+    const mm = stats.mathModeGames || {};
+    return ['easy','normal','hard','sheet','type','survival'].every(k => (mm[k] || 0) >= 3);
+  } },
+  { id: 'mathMaster', icon: '🧮', name: 'Mistrz Mnożenia', desc: 'Ukończ po 3 rundy w każdym zakresie mnożenia.', check: () => {
+    const m = stats.mathRangeGames || {};
+    return (m.math_0_50 || 0) >= 3 && (m.math_50_100 || 0) >= 3 && (m.math_0_100 || 0) >= 3;
+  } }
+];
+
+let trophyView = 'all';
+
+function trophyCard(t) {
+  const e = t.check();
+  return `<div class="trophy ${e ? 'earned' : ''}"><div class="trophy-icon">${e ? t.icon : '🔒'}</div><div class="trophy-name">${t.name}</div><div class="trophy-desc">${t.desc || ''}</div></div>`;
+}
+
+function renderTrophies() {
+  const polishSection = document.getElementById('polishTrophySection');
+  const mathSection = document.getElementById('mathTrophySection');
+  const polishGrid = document.getElementById('polishTrophyGrid');
+  const mathGrid = document.getElementById('mathTrophyGrid');
+  const title = document.getElementById('trophiesTitle');
+  const subtitle = document.getElementById('trophiesSubtitle');
+
+  if (polishSection) polishSection.style.display = (trophyView === 'all' || trophyView === 'polish') ? 'block' : 'none';
+  if (mathSection) mathSection.style.display = (trophyView === 'all' || trophyView === 'math') ? 'block' : 'none';
+  if (polishGrid) polishGrid.innerHTML = POLISH_TROPHIES.map(trophyCard).join('');
+  if (mathGrid) mathGrid.innerHTML = MATH_TROPHIES.map(trophyCard).join('');
+
+  if (title) title.textContent = trophyView === 'all' ? 'Wszystkie trofea' : 'Moje trofea';
+  if (subtitle) {
+    subtitle.textContent = trophyView === 'all'
+      ? 'Trofea ze wszystkich przedmiotów'
+      : (trophyView === 'math' ? 'Trofea z matematyki' : 'Trofea z polskiego');
+  }
+}
+
+function openTrophies(view) {
+  trophyView = view || 'all';
+  showScreen('trophies');
+}
+
+function backFromTrophies() {
+  if (trophyView === 'polish') return showScreen('home');
+  if (trophyView === 'math') return showScreen('mathHome');
+  return showScreen('subjectSelect');
+}
+
+// ===========================
+// NAWIGACJA
+// ===========================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const screen = document.getElementById(id);
+  if (!screen) return;
+  screen.classList.add('active');
+  if (id !== 'mathSheetGame' && state.sheetTimer) { clearInterval(state.sheetTimer); state.sheetTimer = null; }
+  if (id === 'home' || id === 'subjectSelect' || id === 'mathHome' || id === 'mathRanges' || id === 'mathModes') { updateHomeStats(); updateChapterProgress(); }
+  if (id === 'chapters') updateChapterProgress();
+  if (id === 'trophies') renderTrophies();
+}
+function selectSubject(subject) {
+  state.subject = subject;
+  if (subject === 'math') showScreen('mathHome');
+  else showScreen('home');
+}
+function selectChapter(ch) {
+  state.chapter = ch;
+  document.getElementById('modesTitle').textContent = CHAPTER_INFO[ch].name + ' — wybierz tryb';
+
+  const hardCard = document.getElementById('hardModeCard');
+  if (hardCard) {
+    hardCard.style.display = (ch === 'rz_z' || ch === 'ch_h') ? 'flex' : 'none';
+  }
+
+  showScreen('modes');
+}
+function selectSpeechTopic() {
+  state.chapter = null;
+  showScreen('speechModes');
+}
+function quitGame() {
+  if (typeof clearMathTimers === 'function') clearMathTimers();
+  if (state.sheetTimer) { clearInterval(state.sheetTimer); state.sheetTimer = null; }
+  mathTypeAnswerLock = false;
+  if (state.subject === 'math') return showScreen('mathModes');
+  showScreen((state.mode === 'speech' || state.mode === 'speechHard') ? 'speechModes' : 'modes');
+}
+function repeatGame() {
+  if (state.subject === 'math') return startMathGame(state.mode || 'choose');
+  startGame(state.mode);
+}
+
+// ===========================
+// POMOCNICZE
+// ===========================
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function makeGap(word, answer) {
+  const lw = word.toLowerCase();
+  const la = answer.toLowerCase();
+  const idx = lw.indexOf(la);
+  if (idx === -1) return word;
+  const before = word.substring(0, idx);
+  const after = word.substring(idx + answer.length);
+  const underscores = '_'.repeat(answer.length);
+  return before + underscores + after;
+}
+
+function makeHardGap(word, answer) {
+  const lw = word.toLowerCase();
+  const la = answer.toLowerCase();
+  const idx = lw.indexOf(la);
+  if (idx === -1) return word;
+
+  const before = word.substring(0, idx);
+  const after = word.substring(idx + answer.length);
+
+  // Jedna długa luka, która NIE zdradza, czy odpowiedź ma 1 czy 2 znaki.
+  return before + '____' + after;
+}
+
+function makeWrongVariant(word, answer) {
+  const wrong = WRONG_LETTERS[answer.toLowerCase()];
+  if (!wrong) return word + '?';
+  return word.replace(answer.toLowerCase(), wrong).replace(answer.toUpperCase(), wrong.charAt(0).toUpperCase() + wrong.slice(1));
+}
+
+function formatGapDisplay(gappedWord) {
+  // Add spaces between letters for readability
+  return gappedWord.split('').join(' ');
+}
+
+function renderHardGapDisplay(word, answer) {
+  const lw = word.toLowerCase();
+  const la = answer.toLowerCase();
+  const idx = lw.indexOf(la);
+  if (idx === -1) return word.split('').join(' ');
+
+  const before = word.substring(0, idx).split('').join(' ');
+  const after = word.substring(idx + answer.length).split('').join(' ');
+  const beforePart = before ? before + ' ' : '';
+  const afterPart = after ? ' ' + after : '';
+
+  return `${beforePart}<span class="hard-gap-line" aria-label="brakująca pisownia"></span>${afterPart}`;
+}
+
+function getAllowedAnswersForChapter(chapter) {
+  if (chapter === 'rz_z') return ['rz', 'ż'];
+  if (chapter === 'ch_h') return ['ch', 'h'];
+  if (chapter === 'u_o') return ['u', 'ó'];
+  if (chapter === 'a_e') return ['ą', 'ę'];
+  return [];
+}
+
+function getAllowedAnswersLabel(chapter) {
+  return getAllowedAnswersForChapter(chapter).map(x => x.toUpperCase()).join(' albo ');
+}
+
+function getCheers() {
+  return ['Brawo! 🎉', 'Świetnie! ⭐', 'Super! 👏', 'Mistrzostwo! 🔥', 'Tak trzymaj! 💪', 'Genialnie! 🚀', 'Pięknie! ✨', 'Dokładnie! 🎯'];
+}
+
+function playSound(type) {
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'correct') {
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.setValueAtTime(880, ctx.currentTime + 0.08);
+    } else if (type === 'wrong') {
+      osc.frequency.setValueAtTime(180, ctx.currentTime);
+      osc.frequency.setValueAtTime(120, ctx.currentTime + 0.1);
+    } else {
+      osc.frequency.setValueAtTime(523, ctx.currentTime);
+      osc.frequency.setValueAtTime(784, ctx.currentTime + 0.12);
+    }
+
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+
+    osc.start();
+    osc.stop(ctx.currentTime + 0.25);
+  } catch {}
+}
+
+// ===========================
+// ROZPOCZĘCIE GRY + ŻYCIA
+// ===========================
+let autoCheckTimer = null;
+
+function startGame(mode) {
+  state.subject = 'polish';
+  state.mode = mode;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.correct = 0;
+  state.questionIdx = 0;
+  state.totalQuestions = 10;
+  state.lives = 3;
+  state.hintLevel = 0;
+  state.wrongAttempts = 0;
+  state.locked = false;
+
+  let pool = (mode === 'speech' || mode === 'speechHard') ? SPEECH_WORDS : WORDS[state.chapter];
+  if (mode === 'crossword') {
+    pool = pool.filter(w => w.c && w.c.length > 0);
+  }
+  state.questions = shuffle(pool).slice(0, 10);
+  
+  const screenId = (mode === 'fill' || mode === 'hardfill') ? 'fillGame' : (mode === 'choose' ? 'chooseGame' : (mode === 'crossword' ? 'crosswordGame' : 'speechGame'));
+  const badge = (mode === 'speech' || mode === 'speechHard') ? (mode === 'speechHard' ? '🎲 Części mowy — trudniejszy' : '🧩 Części mowy — łatwiejszy') : CHAPTER_INFO[state.chapter].badge;
+  if (mode === 'fill') document.getElementById('fillChapterBadge').textContent = badge;
+  if (mode === 'choose') document.getElementById('chooseChapterBadge').textContent = badge;
+  if (mode === 'crossword') document.getElementById('crosswordChapterBadge').textContent = badge;
+  if (mode === 'speech' || mode === 'speechHard') document.getElementById('speechChapterBadge').textContent = badge;
+  
+  showScreen(screenId);
+  
+  if (mode === 'fill' || mode === 'hardfill') nextFillQuestion();
+  if (mode === 'choose') nextChooseQuestion();
+  if (mode === 'crossword') nextCrosswordQuestion();
+  if (mode === 'speech' || mode === 'speechHard') nextSpeechQuestion();
+}
+
+function renderLives() {
+  return '❤️'.repeat(state.lives) + '🤍'.repeat(3 - state.lives);
+}
+
+function loseLife() {
+  state.lives--;
+  const livesElements = ['fillLives', 'chooseLives', 'crosswordLives', 'speechLives'];
+  livesElements.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.textContent = renderLives();
+      el.classList.add('danger');
+      setTimeout(() => el.classList.remove('danger'), 600);
+    }
+  });
+  return state.lives <= 0;
+}
+
+// ===========================
+// TRYB 1: UZUPEŁNIJ LITERĘ
+// ===========================
+function nextFillQuestion() {
+  if (state.questionIdx >= state.totalQuestions) return endGame(false);
+  
+  state.locked = false;
+  const q = state.questions[state.questionIdx];
+  state.currentQuestion = q;
+  state.questionIdx++;
+  
+  const fillWordEl = document.getElementById('fillWord');
+
+  if (state.mode === 'hardfill') {
+    fillWordEl.innerHTML = renderHardGapDisplay(q.w, q.a);
+  } else {
+    const gapped = makeGap(q.w, q.a);
+    fillWordEl.textContent = formatGapDisplay(gapped);
+  }
+
+  document.querySelector('#fillGame .question-prompt').textContent =
+    state.mode === 'hardfill'
+      ? 'Wpisz brakującą pisownię — długość kreski nie wyznacza liczby liter'
+      : 'Uzupełnij brakujące litery';
+
+  document.querySelector('#fillGame .type-hint').textContent =
+    state.mode === 'hardfill'
+      ? 'Wpisz jedną z odpowiedzi: ' + getAllowedAnswersLabel(state.chapter)
+      : 'Wpisz brakujące litery';
+  document.getElementById('fillCounter').textContent = `Pytanie ${state.questionIdx} z ${state.totalQuestions}`;
+  document.getElementById('fillScore').textContent = state.score;
+  document.getElementById('fillStreak').textContent = state.streak;
+  document.getElementById('fillLives').textContent = renderLives();
+  document.getElementById('fillProgressFill').style.width = (state.questionIdx / state.totalQuestions * 100) + '%';
+  
+  const input = document.getElementById('fillInput');
+  input.value = '';
+  input.disabled = false;
+  input.classList.remove('correct', 'wrong');
+  document.getElementById('fillNextBtn').classList.remove('show');
+  document.getElementById('fillFeedback').classList.remove('show');
+  
+  if (mathFocusTimer) clearTimeout(mathFocusTimer);
+  mathFocusTimer = setTimeout(() => {
+    mathFocusTimer = null;
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+}
+
+function submitFillAnswer() {
+  if (state.locked) return;
+  const input = document.getElementById('fillInput');
+  const val = input.value.trim().toLowerCase();
+  if (!val) { input.focus(); return; }
+  
+  state.locked = true;
+  clearTimeout(autoCheckTimer);
+  
+  const q = state.currentQuestion;
+  const allowedAnswers = getAllowedAnswersForChapter(state.chapter);
+  const feedback = document.getElementById('fillFeedback');
+
+  if (allowedAnswers.length && !allowedAnswers.includes(val)) {
+    playSound('wrong');
+    input.classList.add('wrong');
+
+    feedback.innerHTML = `🤔 W tym zadaniu wybierz tylko: <strong>${getAllowedAnswersLabel(state.chapter)}</strong><div class="feedback-explanation">Ta próba nie zabiera życia. Wpisz jedną z podanych możliwości.</div>`;
+    feedback.classList.add('show');
+
+    setTimeout(() => {
+      input.classList.remove('wrong');
+      input.value = '';
+      state.locked = false;
+      input.focus();
+    }, 1400);
+
+    return;
+  }
+
+  const correct = val === q.a.toLowerCase();
+
+  input.disabled = true;
+  
+  if (correct) {
+    playSound('correct');
+    input.classList.add('correct');
+    state.streak++; state.correct++;
+    let points = state.mode === 'hardfill' ? 15 : 10;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 5;
+    if (state.streak >= 10) points += 10;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.innerHTML = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}<div class="feedback-explanation">Poprawnie: <strong>${q.w}</strong></div>`;
+    feedback.classList.add('show');
+    document.getElementById('fillScore').textContent = state.score;
+    document.getElementById('fillStreak').textContent = state.streak;
+    setTimeout(() => nextFillQuestion(), 1500);
+  } else {
+    playSound('wrong');
+    input.classList.add('wrong');
+    state.streak = 0;
+    feedback.innerHTML = `❌ Brakowało: <strong>${q.a.toUpperCase()}</strong><div class="feedback-explanation">Poprawne słowo: <strong>${q.w}</strong> — ${EXPLANATIONS[q.a]}</div>`;
+    feedback.classList.add('show');
+    document.getElementById('fillStreak').textContent = state.streak;
+    
+    const dead = loseLife();
+    if (dead) {
+      setTimeout(() => endGame(true), 2400);
+    } else {
+      setTimeout(() => nextFillQuestion(), 2400);
+    }
+  }
+}
+
+// Auto-check po wpisaniu
+document.getElementById('fillInput').addEventListener('input', (e) => {
+  if (state.locked) return;
+  clearTimeout(autoCheckTimer);
+  const val = e.target.value.trim();
+  const expectedLen = state.currentQuestion ? state.currentQuestion.a.length : 0;
+  if (val.length >= expectedLen && val.length > 0) {
+    autoCheckTimer = setTimeout(() => submitFillAnswer(), 600);
+  }
+});
+
+document.getElementById('fillInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(autoCheckTimer);
+    submitFillAnswer();
+  }
+});
+
+// ===========================
+// TRYB 2: WYBÓR POPRAWNEJ PISOWNI
+// ===========================
+function nextChooseQuestion() {
+  if (state.questionIdx >= state.totalQuestions) return endGame(false);
+  
+  state.locked = false;
+  const q = state.questions[state.questionIdx];
+  state.currentQuestion = q;
+  state.questionIdx++;
+  
+  const correctWord = q.w;
+  const wrongWord = makeWrongVariant(q.w, q.a);
+  const options = shuffle([correctWord, wrongWord]);
+  
+  let clue = q.c || 'Wybierz poprawną pisownię';
+  document.getElementById('chooseClue').textContent = clue;
+  document.getElementById('chooseCounter').textContent = `Pytanie ${state.questionIdx} z ${state.totalQuestions}`;
+  document.getElementById('chooseScore').textContent = state.score;
+  document.getElementById('chooseStreak').textContent = state.streak;
+  document.getElementById('chooseLives').textContent = renderLives();
+  document.getElementById('chooseProgressFill').style.width = (state.questionIdx / state.totalQuestions * 100) + '%';
+  
+  const answersDiv = document.getElementById('chooseAnswers');
+  answersDiv.innerHTML = '';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = opt;
+    btn.onclick = () => handleChooseAnswer(opt, btn, correctWord);
+    answersDiv.appendChild(btn);
+  });
+  
+  document.getElementById('chooseNextBtn').classList.remove('show');
+  document.getElementById('chooseFeedback').classList.remove('show');
+}
+
+function handleChooseAnswer(chosen, btn, correctWord) {
+  if (state.locked) return;
+  state.locked = true;
+  const correct = chosen === correctWord;
+  const q = state.currentQuestion;
+  
+  document.querySelectorAll('#chooseAnswers .answer-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent === correctWord) b.classList.add('correct');
+  });
+  
+  const feedback = document.getElementById('chooseFeedback');
+  
+  if (correct) {
+    playSound('correct');
+    state.streak++; state.correct++;
+    let points = 10;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 5;
+    if (state.streak >= 10) points += 10;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.innerHTML = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}<div class="feedback-explanation"><strong>${correctWord}</strong> — ${EXPLANATIONS[q.a]}</div>`;
+    feedback.classList.add('show');
+    document.getElementById('chooseScore').textContent = state.score;
+    document.getElementById('chooseStreak').textContent = state.streak;
+    setTimeout(() => nextChooseQuestion(), 1400);
+  } else {
+    playSound('wrong');
+    btn.classList.add('wrong');
+    state.streak = 0;
+    feedback.innerHTML = `❌ Niestety<div class="feedback-explanation">Poprawnie: <strong>${correctWord}</strong> — ${EXPLANATIONS[q.a]}</div>`;
+    feedback.classList.add('show');
+    document.getElementById('chooseStreak').textContent = state.streak;
+    
+    const dead = loseLife();
+    if (dead) {
+      setTimeout(() => endGame(true), 2400);
+    } else {
+      setTimeout(() => nextChooseQuestion(), 2400);
+    }
+  }
+}
+
+// ===========================
+// TRYB 3: KRZYŻÓWKA
+// ===========================
+function renderCrosswordSlots(word, mask) {
+  let html = '';
+  for (let i = 0; i < word.length; i++) {
+    if (mask[i]) {
+      html += `<span class="slot revealed">${word[i].toUpperCase()}</span>`;
+    } else {
+      html += '<span class="slot">_</span>';
+    }
+  }
+  return html;
+}
+
+function nextCrosswordQuestion() {
+  if (state.questionIdx >= state.totalQuestions) return endGame(false);
+  
+  state.locked = false;
+  const q = state.questions[state.questionIdx];
+  state.currentQuestion = q;
+  state.questionIdx++;
+  state.hintLevel = 0;
+  state.wrongAttempts = 0;
+  state.revealMask = new Array(q.w.length).fill(false);
+  
+  document.getElementById('crosswordClue').textContent = q.c;
+  document.getElementById('crosswordSlots').innerHTML = renderCrosswordSlots(q.w, state.revealMask);
+  document.getElementById('crosswordLetterCount').textContent = q.w.length;
+  document.getElementById('crosswordCounter').textContent = `Pytanie ${state.questionIdx} z ${state.totalQuestions}`;
+  document.getElementById('crosswordScore').textContent = state.score;
+  document.getElementById('crosswordStreak').textContent = state.streak;
+  document.getElementById('crosswordLives').textContent = renderLives();
+  document.getElementById('crosswordProgressFill').style.width = (state.questionIdx / state.totalQuestions * 100) + '%';
+  
+  const input = document.getElementById('crosswordInput');
+  input.value = '';
+  input.disabled = false;
+  input.classList.remove('correct', 'wrong');
+  document.getElementById('crosswordNextBtn').classList.remove('show');
+  document.getElementById('crosswordSubmitBtn').style.display = 'flex';
+  document.getElementById('crosswordHintBtn').style.display = 'block';
+  document.getElementById('crosswordHintBtn').textContent = '💡 Pokaż podpowiedź';
+  document.getElementById('crosswordHint').style.display = 'none';
+  document.getElementById('crosswordFeedback').classList.remove('show');
+  
+  if (mathFocusTimer) clearTimeout(mathFocusTimer);
+  mathFocusTimer = setTimeout(() => {
+    mathFocusTimer = null;
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+}
+
+function submitCrosswordAnswer() {
+  if (state.locked) return;
+  const input = document.getElementById('crosswordInput');
+  const val = input.value.trim().toLowerCase();
+  if (!val) { input.focus(); return; }
+  
+  clearTimeout(autoCheckTimer);
+  const q = state.currentQuestion;
+  const correct = val === q.w.toLowerCase();
+  const feedback = document.getElementById('crosswordFeedback');
+  
+  if (correct) {
+    playSound('correct');
+    state.locked = true;
+    input.disabled = true;
+    input.classList.add('correct');
+    document.getElementById('crosswordSubmitBtn').style.display = 'none';
+    document.getElementById('crosswordHintBtn').style.display = 'none';
+    
+    state.streak++; state.correct++;
+    let points = 15;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 10;
+    if (state.hintLevel > 0) points = Math.max(5, points - (5 * state.hintLevel));
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.innerHTML = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}<div class="feedback-explanation">Hasło: <strong>${q.w.toUpperCase()}</strong> — ${EXPLANATIONS[q.a]}</div>`;
+    feedback.classList.add('show');
+    
+    document.getElementById('crosswordSlots').innerHTML = renderCrosswordSlots(q.w, q.w.split('').map(() => true));
+    document.getElementById('crosswordScore').textContent = state.score;
+    document.getElementById('crosswordStreak').textContent = state.streak;
+    setTimeout(() => nextCrosswordQuestion(), 1800);
+  } else {
+    playSound('wrong');
+    input.classList.add('wrong');
+    state.wrongAttempts++;
+    
+    if (state.wrongAttempts >= 2) {
+      state.locked = true;
+      input.disabled = true;
+      document.getElementById('crosswordSubmitBtn').style.display = 'none';
+      document.getElementById('crosswordHintBtn').style.display = 'none';
+      state.streak = 0;
+      feedback.innerHTML = `❌ Niestety<div class="feedback-explanation">Hasło: <strong>${q.w.toUpperCase()}</strong> — ${EXPLANATIONS[q.a]}</div>`;
+      feedback.classList.add('show');
+      document.getElementById('crosswordSlots').innerHTML = renderCrosswordSlots(q.w, q.w.split('').map(() => true));
+      document.getElementById('crosswordStreak').textContent = state.streak;
+      
+      const dead = loseLife();
+      if (dead) {
+        setTimeout(() => endGame(true), 2700);
+      } else {
+        setTimeout(() => nextCrosswordQuestion(), 2700);
+      }
+    } else {
+      feedback.innerHTML = `🤔 Spróbuj jeszcze raz!<div class="feedback-explanation">Możesz użyć podpowiedzi 💡</div>`;
+      feedback.classList.add('show');
+      setTimeout(() => {
+        input.classList.remove('wrong');
+        input.value = '';
+        input.focus();
+      }, 1000);
+    }
+  }
+}
+
+function showCrosswordHint() {
+  const q = state.currentQuestion;
+  state.hintLevel++;
+  
+  if (state.hintLevel === 1) {
+    state.revealMask[0] = true;
+    document.getElementById('crosswordSlots').innerHTML = renderCrosswordSlots(q.w, state.revealMask);
+    document.getElementById('crosswordHint').textContent = `💡 Pierwsza litera: ${q.w.charAt(0).toUpperCase()}`;
+    document.getElementById('crosswordHint').style.display = 'block';
+    document.getElementById('crosswordHintBtn').textContent = '💡 Pokaż jeszcze podpowiedź';
+  } else if (state.hintLevel === 2) {
+    state.revealMask[0] = true;
+    state.revealMask[q.w.length - 1] = true;
+    if (q.w.length >= 5) {
+      state.revealMask[Math.floor(q.w.length / 2)] = true;
+    }
+    document.getElementById('crosswordSlots').innerHTML = renderCrosswordSlots(q.w, state.revealMask);
+    const revealed = q.w.split('').map((c, i) => state.revealMask[i] ? c.toUpperCase() : '_').join(' ');
+    document.getElementById('crosswordHint').textContent = `💡 ${revealed}`;
+    document.getElementById('crosswordHint').style.display = 'block';
+    document.getElementById('crosswordHintBtn').style.display = 'none';
+  }
+  
+  document.getElementById('crosswordInput').focus();
+}
+
+document.getElementById('crosswordInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(autoCheckTimer);
+    submitCrosswordAnswer();
+  }
+});
+
+
+// ===========================
+// TRYB 4: CZĘŚCI MOWY
+// ===========================
+function nextSpeechQuestion() {
+  if (state.questionIdx >= state.totalQuestions) return endGame(false);
+
+  state.locked = false;
+  const q = state.questions[state.questionIdx];
+  state.currentQuestion = q;
+  state.questionIdx++;
+
+  document.getElementById('speechWord').textContent = q.w;
+  document.getElementById('speechCounter').textContent = `Pytanie ${state.questionIdx} z ${state.totalQuestions}`;
+  document.getElementById('speechScore').textContent = state.score;
+  document.getElementById('speechStreak').textContent = state.streak;
+  document.getElementById('speechLives').textContent = renderLives();
+  document.getElementById('speechProgressFill').style.width = (state.questionIdx / state.totalQuestions * 100) + '%';
+
+  const answersDiv = document.getElementById('speechAnswers');
+  answersDiv.innerHTML = '';
+  const speechTypes = state.mode === 'speechHard'
+    ? shuffle(['rzeczownik', 'czasownik', 'przymiotnik'])
+    : ['rzeczownik', 'czasownik', 'przymiotnik'];
+  speechTypes.forEach(type => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = type.charAt(0).toUpperCase() + type.slice(1);
+    btn.onclick = () => handleSpeechAnswer(type, btn);
+    answersDiv.appendChild(btn);
+  });
+
+  document.getElementById('speechNextBtn').classList.remove('show');
+  document.getElementById('speechFeedback').classList.remove('show');
+  const speechHint = document.getElementById('speechHint');
+  if (speechHint) speechHint.style.display = 'none';
+}
+
+function toggleSpeechHint() {
+  const hint = document.getElementById('speechHint');
+  if (!hint) return;
+
+  if (hint.style.display === 'none' || hint.style.display === '') {
+    hint.innerHTML = `
+      <div style="font-weight:800; margin-bottom:6px; text-align:center;">Części mowy odpowiadają na pytania:</div>
+      <div><strong>Rzeczownik</strong> — kto? co?</div>
+      <div><strong>Czasownik</strong> — co robi? co się dzieje?</div>
+      <div><strong>Przymiotnik</strong> — jaki? jaka? jakie?</div>
+    `;
+    hint.style.display = 'block';
+  } else {
+    hint.style.display = 'none';
+  }
+}
+
+function handleSpeechAnswer(chosenType, btn) {
+  if (state.locked) return;
+  state.locked = true;
+
+  const q = state.currentQuestion;
+  const correct = chosenType === q.type;
+  const feedback = document.getElementById('speechFeedback');
+
+  document.querySelectorAll('#speechAnswers .answer-btn').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.toLowerCase() === q.type) b.classList.add('correct');
+  });
+
+  if (correct) {
+    playSound('correct');
+    state.streak++; state.correct++;
+    let points = 10;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 5;
+    if (state.streak >= 10) points += 10;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.innerHTML = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}<div class="feedback-explanation"><strong>${q.w}</strong> to ${q.type}. ${SPEECH_EXPLANATIONS[q.type]}</div>`;
+    feedback.classList.add('show');
+    document.getElementById('speechScore').textContent = state.score;
+    document.getElementById('speechStreak').textContent = state.streak;
+    setTimeout(() => nextSpeechQuestion(), 2500);
+  } else {
+    playSound('wrong');
+    btn.classList.add('wrong');
+    state.streak = 0;
+    feedback.innerHTML = `❌ Nie tym razem<div class="feedback-explanation"><strong>${q.w}</strong> to ${q.type}. ${SPEECH_EXPLANATIONS[q.type]}</div>`;
+    feedback.classList.add('show');
+    document.getElementById('speechStreak').textContent = state.streak;
+
+    const dead = loseLife();
+    if (dead) {
+      setTimeout(() => endGame(true), 4500);
+    } else {
+      setTimeout(() => nextSpeechQuestion(), 4500);
+    }
+  }
+}
+
+
+
+// ===========================
+// MATEMATYKA - MNOŻENIE
+// Oparte na logice z pliku „Mistrz Tabliczki”: easy, normal, hard, sheet, type, survival.
+// Zakres wybierany jest wcześniej: 0–50 / 50–100 / 0–100.
+// ===========================
+const MATH_RANGES = {
+  math_0_50: { label: 'Mnożenie 0–50', badge: '🟢 Mnożenie 0–50', min: 0, max: 50 },
+  math_50_100: { label: 'Mnożenie 50–100', badge: '🟠 Mnożenie 50–100', min: 50, max: 100 },
+  math_0_100: { label: 'Mnożenie 0–100', badge: '🔵 Mnożenie 0–100', min: 0, max: 100 }
+};
+
+function selectMathRange(rangeId) {
+  state.subject = 'math';
+  state.mathRange = rangeId;
+  const cfg = MATH_RANGES[rangeId] || MATH_RANGES.math_0_50;
+  const title = document.getElementById('mathModesTitle');
+  if (title) title.textContent = cfg.label + ' — wybierz tryb';
+  showScreen('mathModes');
+}
+
+function getMathRangeConfig() {
+  return MATH_RANGES[state.mathRange] || MATH_RANGES.math_0_50;
+}
+
+function mathRangeBadgeText(extra = '') {
+  const cfg = getMathRangeConfig();
+  return cfg.badge + (extra ? ' · ' + extra : '');
+}
+
+function isTrivialZeroPair(a, b) {
+  return a === 0 || b === 0;
+}
+
+function isTrivialOnePair(a, b) {
+  return a === 1 || b === 1;
+}
+
+function isAnchorPair(a, b) {
+  return a === 2 || b === 2 || a === 5 || b === 5 || a === 10 || b === 10;
+}
+
+function pairKey(a, b) {
+  return [Math.min(a, b), Math.max(a, b)].join('x');
+}
+
+function getMathPool(mode) {
+  const cfg = getMathRangeConfig();
+  const range = state.mathRange || 'math_0_50';
+  const all = [];
+
+  for (let a = 0; a <= 10; a++) {
+    for (let b = 0; b <= 10; b++) {
+      const result = a * b;
+      if (result >= cfg.min && result <= cfg.max) all.push([a, b]);
+    }
+  }
+
+  // Zero ma sens dydaktyczny, ale nie może zalewać gry.
+  // Dlatego traktujemy je jako osobny „przypominacz”: tylko w trybach startowych i nie w zakresie 50–100.
+  const withoutZero = all.filter(([a, b]) => !isTrivialZeroPair(a, b));
+  const nonTrivial = withoutZero.filter(([a, b]) => !isTrivialOnePair(a, b));
+  let filtered = withoutZero.length ? withoutZero : all;
+
+  if (mode === 'easy') {
+    if (range === 'math_0_50') {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result <= 50 && (isTrivialZeroPair(a, b) || isTrivialOnePair(a, b) || isAnchorPair(a, b) || result <= 30);
+      });
+    } else if (range === 'math_50_100') {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result >= 50 && result <= 100 && (a === 5 || b === 5 || a === 10 || b === 10 || a === b || result % 10 === 0);
+      });
+    } else {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return isTrivialZeroPair(a, b) || isTrivialOnePair(a, b) || isAnchorPair(a, b) || result <= 50;
+      });
+    }
+  } else if (mode === 'normal') {
+    if (range === 'math_0_50') {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result <= 50 && !isTrivialZeroPair(a, b) && (a <= 7 || b <= 7 || isAnchorPair(a, b));
+      });
+    } else if (range === 'math_50_100') {
+      filtered = all.filter(([a, b]) => a * b >= 50 && a * b <= 100 && !isTrivialZeroPair(a, b) && !isTrivialOnePair(a, b));
+    } else {
+      filtered = all.filter(([a, b]) => !isTrivialZeroPair(a, b) && !isTrivialOnePair(a, b));
+    }
+  } else if (mode === 'hard') {
+    if (range === 'math_0_50') {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result >= 24 && result <= 50 && a >= 4 && b >= 4 && !isAnchorPair(a, b);
+      });
+    } else if (range === 'math_50_100') {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result >= 56 && result <= 100 && a >= 6 && b >= 6 && !(a === 10 || b === 10);
+      });
+    } else {
+      filtered = all.filter(([a, b]) => {
+        const result = a * b;
+        return result >= 36 && result <= 100 && a >= 4 && b >= 4 && !isAnchorPair(a, b);
+      });
+    }
+  } else if (mode === 'sheet') {
+    filtered = nonTrivial.length ? nonTrivial : withoutZero;
+  } else if (mode === 'survival') {
+    filtered = nonTrivial.length ? nonTrivial : withoutZero;
+  } else if (mode === 'type') {
+    filtered = nonTrivial.length ? nonTrivial : withoutZero;
+  }
+
+  if (!filtered.length) filtered = withoutZero.length ? withoutZero : all;
+  if (!filtered.length) filtered = [[1, 1]];
+  return filtered;
+}
+
+function generateMathQuestion(mode, usedKeys) {
+  const pool = getMathPool(mode);
+  let candidates = pool;
+  if (usedKeys && usedKeys.size < pool.length) {
+    const unused = pool.filter(([a, b]) => !usedKeys.has(pairKey(a, b)));
+    if (unused.length) candidates = unused;
+  }
+
+  const [a, b] = candidates[Math.floor(Math.random() * candidates.length)];
+  if (usedKeys) usedKeys.add(pairKey(a, b));
+
+  const correct = a * b;
+  const cfg = getMathRangeConfig();
+  const wrong = new Set();
+  let guard = 0;
+
+  while (wrong.size < 3 && guard < 300) {
+    guard++;
+    let offset = Math.floor(Math.random() * 17) - 8;
+    if (offset === 0) offset = 1;
+    let fake = correct + offset;
+    if (fake < cfg.min || fake > cfg.max || fake === correct) continue;
+    wrong.add(fake);
+  }
+
+  while (wrong.size < 3) {
+    const fake = cfg.min + Math.floor(Math.random() * (cfg.max - cfg.min + 1));
+    if (fake !== correct) wrong.add(fake);
+  }
+
+  return { a, b, correct, options: shuffle([...wrong, correct]) };
+}
+
+let mathNextTimer = null;
+let mathFocusTimer = null;
+
+function clearMathTimers() {
+  if (mathNextTimer) { clearTimeout(mathNextTimer); mathNextTimer = null; }
+  if (mathFocusTimer) { clearTimeout(mathFocusTimer); mathFocusTimer = null; }
+}
+
+function scheduleNextMath(fn, delay) {
+  clearMathTimers();
+  mathNextTimer = setTimeout(() => {
+    mathNextTimer = null;
+    fn();
+  }, delay);
+}
+
+
+function startMathGame(mode) {
+  clearMathTimers();
+  state.subject = 'math';
+  state.mode = mode;
+  state.mathMode = mode;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.lives = 3;
+  state.questionIdx = 0;
+  state.correct = 0;
+  state.survival = mode === 'survival';
+  state.isSheet = false;
+  state.usedTime = undefined;
+  mathTypeAnswerLock = false;
+  if (!state.mathRange) state.mathRange = 'math_0_50';
+
+  if (mode === 'sheet') return startMathSheet();
+  if (mode === 'type') return startMathType();
+
+  state.usedMathKeys = new Set();
+  state.totalQuestions = mode === 'easy' ? 10 : mode === 'normal' ? 15 : mode === 'hard' ? 20 : 999;
+  if (state.survival) state.lives = 1;
+
+  const modeLabel = mode === 'easy'
+    ? '🌱 Spokojny start'
+    : mode === 'normal'
+      ? '⚡ Normalny trening'
+      : mode === 'hard'
+        ? '🔥 Wyzwanie mistrza'
+        : '💎 Przetrwanie';
+
+  document.getElementById('mathRangeBadge').textContent = mathRangeBadgeText(modeLabel);
+  showScreen('mathGame');
+  nextMathQuestion();
+}
+
+function nextMathQuestion() {
+  clearMathTimers();
+  if (!state.survival && state.questionIdx >= state.totalQuestions) return endGame(false);
+  if (state.lives <= 0) return endGame(true);
+
+  const q = generateMathQuestion(state.mode, state.usedMathKeys);
+  state.currentAnswer = q.correct;
+  state.currentQuestion = q;
+  state.questionIdx++;
+
+  document.getElementById('mathQuestionText').textContent = `${q.a} × ${q.b}`;
+  document.getElementById('mathQuestionHint').textContent = `Pytanie ${state.questionIdx}${state.survival ? '' : ' z ' + state.totalQuestions}`;
+  document.getElementById('mathScore').textContent = state.score;
+  document.getElementById('mathStreak').textContent = state.streak;
+  document.getElementById('mathLives').textContent = state.lives;
+  document.getElementById('mathProgressFill').style.width = (state.survival ? Math.min(state.questionIdx * 5, 100) : (state.questionIdx / state.totalQuestions) * 100) + '%';
+
+  const answersDiv = document.getElementById('mathAnswers');
+  answersDiv.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.textContent = opt;
+    btn.onclick = () => handleMathAnswer(opt, btn);
+    answersDiv.appendChild(btn);
+  });
+  document.getElementById('mathFeedback').classList.remove('show');
+}
+
+function handleMathAnswer(chosen, btn) {
+  const correct = chosen === state.currentAnswer;
+  document.querySelectorAll('#mathAnswers .answer-btn').forEach(b => b.disabled = true);
+  const feedback = document.getElementById('mathFeedback');
+
+  if (correct) {
+    playSound('correct');
+    btn.classList.add('correct');
+    state.streak++;
+    state.correct++;
+    let points = 10;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 5;
+    if (state.streak >= 10) points += 10;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.textContent = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}`;
+  } else {
+    playSound('wrong');
+    btn.classList.add('wrong');
+    document.querySelectorAll('#mathAnswers .answer-btn').forEach(b => {
+      if (parseInt(b.textContent, 10) === state.currentAnswer) b.classList.add('correct');
+    });
+    state.streak = 0;
+    state.lives--;
+    feedback.textContent = `Poprawnie: ${state.currentAnswer}. Spróbuj jeszcze raz! 💪`;
+  }
+
+  feedback.classList.add('show');
+  document.getElementById('mathScore').textContent = state.score;
+  document.getElementById('mathStreak').textContent = state.streak;
+  document.getElementById('mathLives').textContent = state.lives;
+  scheduleNextMath(nextMathQuestion, correct ? 1100 : 1800);
+}
+
+// ====== MATEMATYKA: TRYB WPISYWANIA ======
+let mathTypeAnswerLock = false;
+
+function startMathType() {
+  clearMathTimers();
+  state.typeQuestions = [];
+  const usedKeys = new Set();
+  for (let i = 0; i < 10; i++) state.typeQuestions.push(generateMathQuestion('type', usedKeys));
+  state.typeIdx = 0;
+  state.totalQuestions = 10;
+  mathTypeAnswerLock = false;
+  document.getElementById('mathTypeRangeBadge').textContent = mathRangeBadgeText('⌨️ Wpisywanie');
+  showScreen('mathTypeGame');
+  nextMathTypeQuestion();
+}
+
+function nextMathTypeQuestion() {
+  if (state.typeIdx >= 10) return endGame(false);
+  const q = state.typeQuestions[state.typeIdx];
+  state.currentAnswer = q.correct;
+  state.currentQuestion = q;
+  state.typeIdx++;
+  state.questionIdx = state.typeIdx;
+  mathTypeAnswerLock = false;
+
+  document.getElementById('mathTypeQuestionText').textContent = `${q.a} × ${q.b}`;
+  document.getElementById('mathTypeScore').textContent = state.score;
+  document.getElementById('mathTypeStreak').textContent = state.streak;
+  document.getElementById('mathTypeProgress').textContent = state.typeIdx;
+  document.getElementById('mathTypeProgressFill').style.width = (state.typeIdx / 10 * 100) + '%';
+
+  const input = document.getElementById('mathTypeInput');
+  input.value = '';
+  input.disabled = false;
+  input.classList.remove('correct', 'wrong');
+  document.getElementById('mathTypeSubmitBtn').disabled = false;
+  document.getElementById('mathTypeFeedback').classList.remove('show');
+
+  if (mathFocusTimer) clearTimeout(mathFocusTimer);
+  mathFocusTimer = setTimeout(() => {
+    mathFocusTimer = null;
+    input.focus();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 100);
+}
+
+function submitMathTypeAnswer() {
+  if (mathTypeAnswerLock) return;
+  const input = document.getElementById('mathTypeInput');
+  const val = parseInt(input.value);
+  if (isNaN(val)) { input.focus(); return; }
+
+  mathTypeAnswerLock = true;
+  input.disabled = true;
+  document.getElementById('mathTypeSubmitBtn').disabled = true;
+
+  const correct = val === state.currentAnswer;
+  const feedback = document.getElementById('mathTypeFeedback');
+
+  if (correct) {
+    playSound('correct');
+    input.classList.add('correct');
+    state.streak++;
+    state.correct++;
+    let points = 15;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 10;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    const cheers = getCheers();
+    feedback.textContent = `+${points} pkt · ${cheers[Math.floor(Math.random() * cheers.length)]}`;
+  } else {
+    playSound('wrong');
+    input.classList.add('wrong');
+    state.streak = 0;
+    feedback.textContent = `Poprawnie: ${state.currentAnswer}. Spróbuj jeszcze raz! 💪`;
+  }
+
+  feedback.classList.add('show');
+  document.getElementById('mathTypeScore').textContent = state.score;
+  document.getElementById('mathTypeStreak').textContent = state.streak;
+  scheduleNextMath(nextMathTypeQuestion, correct ? 1300 : 2000);
+}
+
+// ====== MATEMATYKA: SPRAWDZIAN NA CZAS ======
+function startMathSheet() {
+  clearMathTimers();
+  state.sheetQuestions = [];
+  const usedKeys = new Set();
+  for (let i = 0; i < 20; i++) state.sheetQuestions.push(generateMathQuestion('sheet', usedKeys));
+  state.sheetTimeLeft = 300;
+  state.totalQuestions = 20;
+  state.questionIdx = 0;
+  state.isSheet = true;
+  document.getElementById('mathSheetRangeBadge').textContent = mathRangeBadgeText('📝 Sprawdzian na czas');
+  document.getElementById('mathSheetGrid').innerHTML = state.sheetQuestions.map((q, i) => `
+    <div class="sheet-cell" id="mathSheetCell${i}">
+      <div class="sheet-q">${q.a} × ${q.b} =</div>
+      <input type="text" class="sheet-input" id="mathSheetInput${i}" data-idx="${i}" inputmode="numeric" pattern="[0-9]*" maxlength="3">
+    </div>`).join('');
+
+  document.querySelectorAll('#mathSheetGrid .sheet-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(0, 3);
+      updateMathSheetFilled();
+    });
+  });
+  document.getElementById('mathSheetFilled').textContent = '0';
+  document.getElementById('mathSheetTimer').classList.remove('warning');
+  document.getElementById('mathSheetSubmitBtn').disabled = false;
+  showScreen('mathSheetGame');
+  updateMathSheetTimer();
+  state.sheetTimer = setInterval(() => {
+    state.sheetTimeLeft--;
+    updateMathSheetTimer();
+    if (state.sheetTimeLeft <= 0) { clearInterval(state.sheetTimer); state.sheetTimer = null; submitMathSheet(); }
+  }, 1000);
+}
+
+function updateMathSheetTimer() {
+  const m = Math.floor(state.sheetTimeLeft / 60), s = state.sheetTimeLeft % 60;
+  document.getElementById('mathSheetTimer').innerHTML = `⏱ ${m}:${s.toString().padStart(2,'0')}`;
+  if (state.sheetTimeLeft <= 60) document.getElementById('mathSheetTimer').classList.add('warning');
+  document.getElementById('mathSheetProgressFill').style.width = (state.sheetTimeLeft / 300 * 100) + '%';
+}
+
+function updateMathSheetFilled() {
+  const filled = Array.from(document.querySelectorAll('#mathSheetGrid .sheet-input')).filter(i => i.value !== '').length;
+  document.getElementById('mathSheetFilled').textContent = filled;
+}
+
+function submitMathSheet() {
+  if (state.sheetTimer) { clearInterval(state.sheetTimer); state.sheetTimer = null; }
+  state.correct = 0;
+  state.score = 0;
+  let currentStreak = 0, maxStreak = 0;
+  const reviewHTML = state.sheetQuestions.map((q, i) => {
+    const inp = document.getElementById(`mathSheetInput${i}`);
+    const val = parseInt(inp.value);
+    const isCorrect = val === q.correct;
+    if (isCorrect) {
+      state.correct++;
+      state.score += 10;
+      currentStreak++;
+      if (currentStreak > maxStreak) maxStreak = currentStreak;
+      return `<div class="sheet-cell checked-correct"><div class="sheet-q">${q.a} × ${q.b} = ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">✓ Twoja: ${val}</div></div>`;
+    } else {
+      currentStreak = 0;
+      return `<div class="sheet-cell checked-wrong"><div class="sheet-q">${q.a} × ${q.b} = ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">${isNaN(val) ? 'Brak odp.' : 'Twoja: ' + val}</div></div>`;
+    }
+  }).join('');
+  state.bestStreak = maxStreak;
+  state.usedTime = 300 - state.sheetTimeLeft;
+  state.questionIdx = 20;
+  document.getElementById('mathSheetReviewGrid').innerHTML = reviewHTML;
+  showScreen('mathSheetReview');
+}
+
+function showMathResults() { endGame(false); }
+
+// ===========================
+// KONIEC GRY
+// ===========================
+function polishQuestionWord(n) {
+  if (n === 1) return 'pytanie';
+  const last = n % 10;
+  const lastTwo = n % 100;
+  if (last >= 2 && last <= 4 && !(lastTwo >= 12 && lastTwo <= 14)) return 'pytania';
+  return 'pytań';
+}
+
+function endGame(gameOver) {
+  stats.totalPoints += state.score;
+  if (state.bestStreak > stats.bestStreak) stats.bestStreak = state.bestStreak;
+  stats.gamesPlayed++;
+  if (!stats.polish) stats.polish = makeSubjectStats();
+  if (!stats.math) stats.math = makeSubjectStats();
+  const subjectStats = state.subject === 'math' ? stats.math : stats.polish;
+  subjectStats.totalPoints += state.score;
+  if (state.bestStreak > subjectStats.bestStreak) subjectStats.bestStreak = state.bestStreak;
+  subjectStats.gamesPlayed++;
+  if (!stats.chapterGames) stats.chapterGames = { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 };
+  if (!stats.modeGames) stats.modeGames = {};
+  if (!stats.mathRangeGames) stats.mathRangeGames = { math_0_50: 0, math_50_100: 0, math_0_100: 0 };
+  if (!stats.mathModeGames) stats.mathModeGames = {};
+  if (!gameOver) {
+    if (state.subject === 'math') {
+      stats.mathRangeGames[state.mathRange] = (stats.mathRangeGames[state.mathRange] || 0) + 1;
+      stats.mathModeGames[state.mathMode || state.mode || 'choose'] = (stats.mathModeGames[state.mathMode || state.mode || 'choose'] || 0) + 1;
+    } else if (state.mode === 'speech' || state.mode === 'speechHard') {
+      stats.modeGames[state.mode] = (stats.modeGames[state.mode] || 0) + 1;
+    } else {
+      stats.chapterGames[state.chapter] = (stats.chapterGames[state.chapter] || 0) + 1;
+    }
+  }
+  saveStats();
+  
+  const total = state.questionIdx || state.totalQuestions;
+  const ratio = total > 0 ? state.correct / total : 0;
+  
+  let stars, emoji, title, message;
+  
+  if (gameOver && state.subject === 'math' && state.survival) {
+    const survivalCorrect = state.correct || state.bestStreak || 0;
+    stars = '💎';
+    emoji = survivalCorrect >= 20 ? '🏆' : survivalCorrect >= 10 ? '🌟' : '💪';
+    title = `Brawo, ${playerName}!`;
+    message = `Udało Ci się odpowiedzieć na ${survivalCorrect} ${polishQuestionWord(survivalCorrect)} bez błędu. Gratuluję i ćwicz dalej, a zostaniesz mistrzem!`;
+  } else if (gameOver) {
+    stars = '💔';
+    emoji = '😢';
+    title = 'Skończyły się życia!';
+    message = `Nie martw się, ${playerName}. Spróbuj jeszcze raz — z każdą grą idzie Ci coraz lepiej!`;
+  } else if (ratio >= 0.9) {
+    stars = '⭐⭐⭐'; emoji = '🏆';
+    title = `Niesamowite, ${playerName}!`;
+    message = state.subject === 'math' ? 'Jesteś prawdziwym mistrzem mnożenia!' : 'Jesteś prawdziwym mistrzem ortografii!';
+  } else if (ratio >= 0.7) {
+    stars = '⭐⭐'; emoji = '🌟';
+    title = `Świetnie, ${playerName}!`;
+    message = state.subject === 'math' ? 'Bardzo dobry wynik! Tabliczka mnożenia zaczyna się kłaniać.' : 'Bardzo dobry wynik! Jeszcze odrobinę i osiągniesz mistrzostwo.';
+  } else if (ratio >= 0.5) {
+    stars = '⭐⭐'; emoji = '🎉';
+    title = `Dobra robota, ${playerName}!`;
+    message = state.subject === 'math' ? 'Idzie Ci coraz lepiej! Liczby już nie uciekają tak szybko.' : 'Idzie Ci coraz lepiej! Jeszcze trochę i będziesz mistrzem.';
+  } else {
+    stars = '⭐'; emoji = '💪';
+    title = `Spokojnie, ${playerName}!`;
+    message = 'Im więcej ćwiczysz, tym lepiej Ci pójdzie. Spróbuj jeszcze raz!';
+  }
+  
+  document.getElementById('resultStars').textContent = stars;
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMessage').textContent = message;
+  document.getElementById('finalScore').textContent = state.score;
+  document.getElementById('finalCorrect').textContent = `${state.correct} / ${total}`;
+  document.getElementById('finalStreak').textContent = state.bestStreak;
+  const timeRow = document.getElementById('finalTimeRow');
+  if (timeRow) {
+    if (state.subject === 'math' && state.isSheet && state.usedTime !== undefined) {
+      const m = Math.floor(state.usedTime / 60), s = state.usedTime % 60;
+      document.getElementById('finalTime').textContent = `${m}:${s.toString().padStart(2,'0')}`;
+      timeRow.style.display = 'flex';
+    } else {
+      timeRow.style.display = 'none';
+    }
+  }
+  
+  showScreen('results');
+}
+
+
+// ===========================
+// START
+// ===========================
+if (playerName) {
+  document.getElementById('greetingName').textContent = playerName;
+  const subjectName = document.getElementById('subjectGreetingName');
+  if (subjectName) subjectName.textContent = playerName;
+  updateHomeStats();
+  showScreen('subjectSelect');
+} else {
+  showScreen('welcome');
+  setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
+}
+
+
+  const mathTypeInputEl = document.getElementById('mathTypeInput');
+  if (mathTypeInputEl) {
+    mathTypeInputEl.addEventListener('input', () => {
+      mathTypeInputEl.value = mathTypeInputEl.value.replace(/\D/g, '').slice(0, 3);
+    });
+    mathTypeInputEl.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitMathTypeAnswer();
+      }
+    });
+  }
+
+document.getElementById('playerNameInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') savePlayerName();
+});
+</script>
+</body>
+</html>
