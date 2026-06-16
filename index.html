@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>Mistrz Nauki - gra dla Stasia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; color: #fff; }
@@ -113,6 +115,90 @@
 
   .name-input { width: 100%; padding: 18px 20px; border: none; border-radius: 16px; font-size: 18px; font-weight: 600; text-align: center; color: #4c2a85; background: rgba(255,255,255,0.95); box-shadow: 0 4px 14px rgba(0,0,0,0.15); margin-bottom: 16px; }
   .name-input:focus { outline: 3px solid #ffd700; }
+
+  /* LOGOWANIE / TRYBY ZAPISU */
+  .auth-panel { display: grid; gap: 12px; }
+  .auth-note { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 14px 16px; font-size: 14px; line-height: 1.45; color: var(--mn-text); }
+  .auth-small { font-size: 12px; line-height: 1.45; color: var(--mn-muted); text-align: center; margin-top: 8px; }
+  .auth-form { display: grid; gap: 10px; margin-top: 8px; }
+  .auth-input { width: 100%; padding: 16px 18px; border: none; border-radius: 16px; font-size: 18px; font-weight: 700; text-align: center; color: #4c2a85; background: rgba(255,255,255,0.95); box-shadow: 0 4px 14px rgba(0,0,0,0.15); }
+  .auth-input:focus { outline: 3px solid #ffd700; }
+  .auth-message { min-height: 24px; text-align: center; font-size: 14px; font-weight: 700; line-height: 1.35; color: #ffd700; }
+  .sync-status { display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.14); color: var(--mn-text); font-size: 13px; font-weight: 700; text-align: center; }
+  .sync-status.show { display: block; }
+  .info-card { background: rgba(255,255,255,.14); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; line-height: 1.45; font-size: 14px; }
+  .info-card h3 { color: var(--mn-gold); margin-bottom: 6px; font-size: 18px; }
+  .info-card p + p { margin-top: 8px; }
+
+
+  /* SUBTELNE AKCENTY STARTU — bez przesuwania elementów, tylko łagodne pojawianie i znikanie */
+  #accessGate { position: relative; overflow: hidden; }
+  #accessGate > * { position: relative; z-index: 2; }
+  /* START: panel niższy o ok. 15%, bez zmiany szerokości i bez ruszania gwiazdek */
+  .app:has(#accessGate.active) { padding-top: 18px; padding-bottom: 18px; }
+  #accessGate .title { margin-top: 0; margin-bottom: 0; }
+  #accessGate .subtitle { margin-bottom: 9px; }
+  #accessGate .mascot { font-size: 70px; margin: 5px 0 11px; }
+  #accessGate .auth-panel { gap: 8px; }
+  #accessGate .auth-panel .btn { padding: 14px 18px; }
+  #accessGate .auth-small { margin-top: 5px; padding: 0 28px; }
+
+  .start-sparkle {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--sparkle-size, 20px);
+    color: var(--sparkle-color, #F7C56C);
+    line-height: 1;
+    opacity: 0;
+    text-shadow: 0 0 14px rgba(255,215,120,.30);
+    filter: drop-shadow(0 0 8px rgba(255,215,120,.16));
+    transform: scale(.86) rotate(var(--r, 0deg));
+    transition: opacity 1.35s ease, transform 1.35s ease;
+  }
+  .start-sparkle::before { content: '✦'; }
+  .start-sparkle.alt::before { content: '✧'; }
+  .start-sparkle.gold { --sparkle-color:#F7C56C; --sparkle-size: 25px; }
+  .start-sparkle.blue { --sparkle-color:#74C7E8; --sparkle-size: 20px; }
+  .start-sparkle.cream { --sparkle-color:#F0D7A0; --sparkle-size: 17px; }
+  .start-sparkle.visible { opacity: .45; transform: scale(1.04) rotate(var(--r, 0deg)); }
+
+  .ambient-icons {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    display: none;
+    overflow: hidden;
+  }
+  body:has(#accessGate.active) .ambient-icons { display: block; }
+  .ambient-icon {
+    position: absolute;
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,.042);
+    border: 1px solid rgba(255,255,255,.052);
+    box-shadow: 0 10px 30px rgba(0,0,0,.10);
+    font-size: 27px;
+    opacity: 0;
+    transform: scale(.92);
+    transition: opacity 1.6s ease, transform 1.6s ease;
+  }
+  .ambient-icon.visible { opacity: .16; transform: scale(1); }
+  @media (max-width: 760px) {
+    .ambient-icon { display: none; }
+    .start-sparkle { width: 24px; height: 24px; }
+  }
+
   .greeting-name { color: #ffd700; }
 
   .hint-btn { background: rgba(255,215,0,0.25); color: #ffd700; border: 2px solid rgba(255,215,0,0.4); padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer; margin-top: 12px; width: 100%; }
@@ -159,12 +245,342 @@
   .sheet-input::-webkit-outer-spin-button, .sheet-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .sheet-input:focus { outline: none; border-color: #667eea; }
 
+
+
+  /* NOWA SZATA: wspólny, bardziej „growy” styl inspirowany trybem Znawca czasu */
+  :root{
+    --mn-bg1:#27306B; --mn-bg2:#161B45;
+    --mn-card:#333C7E; --mn-card2:#3E488F;
+    --mn-face:#FFF9EC; --mn-ink:#2A2351;
+    --mn-gold:#F4B642; --mn-gold2:#D99A1F;
+    --mn-coral:#FF6B81; --mn-mint:#3DDC97;
+    --mn-text:#F4F2FF; --mn-muted:#A9AEDC;
+  }
+  body{
+    font-family:'Baloo 2', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background:radial-gradient(1200px 800px at 50% -10%, var(--mn-bg1), var(--mn-bg2));
+    color:var(--mn-text);
+  }
+  body::before, body::after{content:''; position:fixed; border-radius:50%; pointer-events:none; z-index:0; opacity:.10;}
+  body::before{width:240px; height:240px; right:-90px; top:-70px; background:repeating-conic-gradient(from 0deg, var(--mn-gold) 0 10deg, transparent 10deg 22deg);} 
+  body::after{width:280px; height:280px; left:-110px; bottom:-110px; background:repeating-conic-gradient(from 8deg, #6FB7FF 0 8deg, transparent 8deg 20deg);} 
+  .app{position:relative; z-index:1; background:rgba(51,60,126,.72); border:1px solid rgba(255,255,255,.12); box-shadow:0 18px 0 rgba(0,0,0,.18), 0 24px 70px rgba(0,0,0,.35);}
+  .title{color:var(--mn-gold); text-shadow:0 3px 0 rgba(0,0,0,.25); letter-spacing:.3px;}
+  .subtitle{color:var(--mn-muted); opacity:1;}
+  .mascot{filter:drop-shadow(0 8px 10px rgba(0,0,0,.25));}
+  .btn,.chapter-card,.mode-card,.answer-btn,.type-area,.question-card,.sheet-cell,.stat-card{box-shadow:0 5px 0 rgba(0,0,0,.30);}
+  .btn:active,.chapter-card:active,.mode-card:active,.answer-btn:active{transform:translateY(4px) scale(.99); box-shadow:0 1px 0 rgba(0,0,0,.30);}
+  .btn,.chapter-card,.mode-card{border-radius:20px;}
+  .btn{background:var(--mn-face); color:var(--mn-ink);}
+  .btn-secondary{background:rgba(255,255,255,.14); color:var(--mn-text);}
+  .badge,.stat-card{background:rgba(255,255,255,.14);}
+  .progress-fill{background:linear-gradient(90deg, var(--mn-gold), #ff9500);}
+  .question-card,.type-area,.answer-btn,.sheet-cell{background:var(--mn-face); color:var(--mn-ink);}
+  .question-word,.question,.type-input,.sheet-input{color:var(--mn-ink);}
+  .hint-btn,.hint-display,.trophy-section-title,.greeting-name{color:var(--mn-gold);}
+  .hint-btn,.hint-display{background:rgba(244,182,66,.18); border-color:rgba(244,182,66,.35);}
+
+  /* Tematyczne akcenty — grafika ma pasować do zadania, a nie walić zegarem po oczach */
+  #chapters .chapter-card:nth-child(1)::after{content:'rz'; margin-left:auto; font-size:20px; font-weight:800; opacity:.18;}
+  #chapters .chapter-card:nth-child(2)::after{content:'ch'; margin-left:auto; font-size:20px; font-weight:800; opacity:.18;}
+  #chapters .chapter-card:nth-child(3)::after{content:'ó/u'; margin-left:auto; font-size:20px; font-weight:800; opacity:.18;}
+  #chapters .chapter-card:nth-child(4)::after{content:'ą/ę'; margin-left:auto; font-size:20px; font-weight:800; opacity:.18;}
+  #mathModes .mode-card::after{content:'×'; margin-left:auto; font-size:32px; font-weight:800; opacity:.12;}
+  #mathModes .mode-card.time-mode-card::after{content:'🕰️'; font-size:30px; opacity:.32;}
+  #speechGame .question-card::before{content:'🧩'; display:block; font-size:26px; opacity:.55; margin-bottom:2px;}
+  #fillGame .question-card::before,#chooseGame .question-card::before,#crosswordGame .question-card::before{content:'📖'; display:block; font-size:26px; opacity:.50; margin-bottom:2px;}
+  #mathGame .question-card::before,#mathTypeGame .question-card::before{content:'🧮'; display:block; font-size:26px; opacity:.50; margin-bottom:2px;}
+
+  /* ZNAWCA CZASU */
+  .time-panel{position:relative; overflow:hidden;}
+  .time-panel::before{content:'⚙️'; position:absolute; right:-8px; top:-12px; font-size:74px; opacity:.08; pointer-events:none;}
+  .time-title{text-align:center; font-size:clamp(18px,4.8vw,22px); font-weight:800; margin:8px 0 12px; color:var(--mn-face);}
+  .time-period{display:inline-block; background:var(--mn-gold); color:var(--mn-ink); border-radius:999px; padding:1px 12px; margin-left:6px; font-size:.85em;}
+  .time-clock-area{display:flex; justify-content:center; margin:6px 0 14px;}
+  .time-clock-svg{filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); touch-action:none; max-width:100%;}
+  .time-clock-svg.grab{cursor:grab;}
+  .time-answer-row{display:flex; justify-content:center; align-items:center; gap:8px; margin:10px 0 14px;}
+  .time-input{width:84px; height:64px; font-size:34px; font-weight:800; text-align:center; border:none; border-radius:16px; background:var(--mn-face); color:var(--mn-ink); font-family:inherit; box-shadow:inset 0 3px 6px rgba(0,0,0,.18);}
+  .time-input:focus{outline:3px solid var(--mn-gold);}
+  .time-colon{font-size:36px; font-weight:800; color:var(--mn-gold);}
+  .time-big-btn{display:block; width:100%; max-width:320px; margin:6px auto; background:var(--mn-mint); color:#0B3B2A; border:none; border-radius:18px; padding:14px; font-size:20px; font-weight:800; font-family:inherit; cursor:pointer; box-shadow:0 5px 0 #1C9A66;}
+  .time-big-btn:active{transform:translateY(4px); box-shadow:0 1px 0 #1C9A66;}
+  .time-big-btn.alt{background:var(--mn-gold); color:var(--mn-ink); box-shadow:0 5px 0 var(--mn-gold2);}
+  .time-picks{display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:8px 0;}
+  .time-pick{background:none; border:none; padding:6px; border-radius:20px; cursor:pointer;}
+  .time-pick.right{background:rgba(61,220,151,.3); outline:3px solid var(--mn-mint);}
+  .time-pick.wrong{background:rgba(255,107,129,.3); outline:3px solid var(--mn-coral);}
+  .time-digi{display:flex; justify-content:center; margin:4px 0 14px;}
+  .time-dled{background:#11140F; border:4px solid #2E332B; border-radius:14px; padding:14px 26px; box-shadow:0 6px 12px rgba(0,0,0,.4), inset 0 0 18px rgba(0,255,100,.08);}
+  .time-dled-t{font-family:'Courier New',monospace; font-weight:bold; font-size:44px; color:#5BFF7E; text-shadow:0 0 12px rgba(91,255,126,.8); letter-spacing:4px;}
+  .time-dwatch{background:linear-gradient(145deg,#3B4F8F,#22305F); border:5px solid #5E6FB4; border-radius:26px; padding:16px 24px; box-shadow:0 6px 12px rgba(0,0,0,.4);}
+  .time-dwatch-t{font-family:'Courier New',monospace; font-weight:bold; font-size:42px; color:#fff; letter-spacing:3px;}
+  .time-dwatch-s{text-align:center; font-size:12px; color:#9FB0E8; letter-spacing:2px; margin-top:2px;}
+  .time-doven{background:linear-gradient(180deg,#6E7785,#454C58); border-radius:10px; padding:14px 26px; border:3px solid #2E333C; box-shadow:0 6px 12px rgba(0,0,0,.4);}
+  .time-doven-t{font-family:'Courier New',monospace; font-weight:bold; font-size:42px; color:#FFB347; text-shadow:0 0 10px rgba(255,179,71,.7); letter-spacing:4px;}
+  .time-hint{text-align:center; color:var(--mn-muted); font-size:14px; margin:0 0 8px;}
+  .time-feedback{text-align:center; border-radius:18px; padding:12px 16px; margin:10px 0; font-size:17px; font-weight:700; display:none; animation:pop .2s ease;}
+  .time-feedback.ok{display:block; background:rgba(61,220,151,.18); color:var(--mn-mint); outline:2px solid rgba(61,220,151,.5);}
+  .time-feedback.bad{display:block; background:rgba(255,107,129,.15); color:#FFB3BE; outline:2px solid rgba(255,107,129,.5);}
+  .time-feedback small{display:block; font-weight:500; color:var(--mn-text); margin-top:4px; font-size:14.5px;}
+
+
+
+  /* KOLOROWE ŚWIATY MATEMATYKI — mniej urzędu, więcej przygody */
+  body.theme-multiplication{--mn-bg1:#6537FF;--mn-bg2:#171A5C;--mn-card:#402B91;--mn-gold:#FFD45A;--mn-mint:#68E1FD;--mn-muted:#C8C2FF;}
+  body.theme-division{--mn-bg1:#1DB8D6;--mn-bg2:#12346D;--mn-card:#1C6F9E;--mn-gold:#FFE27A;--mn-mint:#8DFFCF;--mn-muted:#C9F6FF;}
+  body.theme-addition{--mn-bg1:#FF9F1C;--mn-bg2:#7B2CBF;--mn-card:#9747FF;--mn-gold:#FFF06A;--mn-mint:#66F2A4;--mn-muted:#FFE6B8;}
+  body.theme-subtraction{--mn-bg1:#26C485;--mn-bg2:#114B5F;--mn-card:#197A63;--mn-gold:#FFD166;--mn-mint:#A8F7C6;--mn-muted:#CFFFE8;}
+  body.theme-time{--mn-bg1:#7C3AED;--mn-bg2:#16213E;--mn-card:#4338CA;--mn-gold:#FBBF24;--mn-mint:#34D399;--mn-muted:#DDD6FE;}
+  body.theme-polish{--mn-bg1:#B83280;--mn-bg2:#2D1B69;--mn-card:#6D28D9;--mn-gold:#FDE68A;--mn-mint:#F9A8D4;--mn-muted:#FBCFE8;}
+  body.theme-multiplication::before{background:repeating-conic-gradient(from 0deg, #FFE66D 0 8deg, transparent 8deg 18deg);} 
+  body.theme-division::before{background:repeating-conic-gradient(from 0deg, #A7F3D0 0 9deg, transparent 9deg 22deg);} 
+  body.theme-addition::before{background:radial-gradient(circle at 35% 35%, #FFF06A 0 22%, transparent 24%), radial-gradient(circle at 65% 65%, #FF6B6B 0 18%, transparent 20%);} 
+  body.theme-subtraction::before{background:repeating-linear-gradient(45deg, #A7F3D0 0 16px, transparent 16px 32px);} 
+  body.theme-time::before{background:repeating-conic-gradient(from 0deg, #FBBF24 0 10deg, transparent 10deg 22deg);} 
+  .chapter-card.topic-multiplication{background:linear-gradient(135deg,#FFF9EC,#E9D5FF);border-left:10px solid #8B5CF6;}
+  .chapter-card.topic-division{background:linear-gradient(135deg,#F0FDFF,#CFFAFE);border-left:10px solid #06B6D4;}
+  .chapter-card.topic-addition{background:linear-gradient(135deg,#FFF7ED,#FED7AA);border-left:10px solid #F97316;}
+  .chapter-card.topic-subtraction{background:linear-gradient(135deg,#F0FDF4,#BBF7D0);border-left:10px solid #22C55E;}
+  .chapter-card.topic-time{background:linear-gradient(135deg,#FFFBEB,#DDD6FE);border-left:10px solid #F59E0B;}
+  .chapter-card.topic-multiplication .chapter-name{color:#6D28D9;}
+  .chapter-card.topic-division .chapter-name{color:#0E7490;}
+  .chapter-card.topic-addition .chapter-name{color:#C2410C;}
+  .chapter-card.topic-subtraction .chapter-name{color:#15803D;}
+  .chapter-card.topic-time .chapter-name{color:#92400E;}
+  .chapter-card .chapter-icon{width:64px;height:64px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.65);box-shadow:inset 0 2px 4px rgba(255,255,255,.7),0 4px 10px rgba(0,0,0,.12);}
+  .sparkle-name{display:inline-block;background:linear-gradient(90deg,#7C3AED,#EC4899,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.12));}
+  .chapter-card.topic-multiplication::after{content:'✨×✨';position:absolute;right:22px;top:16px;font-size:22px;opacity:.28;}
+  .chapter-card.topic-division::after{content:'💧➗';position:absolute;right:22px;top:16px;font-size:22px;opacity:.32;}
+  .chapter-card.topic-addition::after{content:'☀️+';position:absolute;right:22px;top:16px;font-size:22px;opacity:.36;}
+  .chapter-card.topic-subtraction::after{content:'🌿−';position:absolute;right:22px;top:16px;font-size:22px;opacity:.36;}
+  .chapter-card.topic-time::after{content:'⭐🕰️';position:absolute;right:22px;top:16px;font-size:22px;opacity:.38;}
+  .time-level-grid{display:grid;gap:12px;margin-bottom:16px;}
+  .time-level-card{background:linear-gradient(135deg,#FFF9EC,#EDE9FE);color:#3B0764;padding:18px;border-radius:22px;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.28);display:flex;gap:14px;text-align:left;border:none;width:100%;align-items:center;position:relative;overflow:hidden;font-family:inherit;}
+  .time-level-card:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28);}
+  .time-level-card:nth-child(1){background:linear-gradient(135deg,#ECFEFF,#CFFAFE);}
+  .time-level-card:nth-child(2){background:linear-gradient(135deg,#FEF3C7,#FDE68A);}
+  .time-level-card:nth-child(3){background:linear-gradient(135deg,#DCFCE7,#BBF7D0);}
+  .time-level-card:nth-child(4){background:linear-gradient(135deg,#FCE7F3,#FBCFE8);}
+  .time-level-card:nth-child(5){background:linear-gradient(135deg,#EDE9FE,#DDD6FE);}
+  .time-level-icon{font-size:40px;width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55);}
+  .time-level-name{font-size:20px;font-weight:800;margin-bottom:2px;}
+  .time-level-desc{font-size:13px;opacity:.78;line-height:1.25;}
+  .date-input{width:100%;max-width:260px;margin:10px auto 6px;display:block;border:none;border-radius:16px;background:#FFF9EC;color:#2A2351;font-size:30px;font-weight:800;text-align:center;padding:14px;font-family:inherit;box-shadow:inset 0 3px 6px rgba(0,0,0,.18);}
+  .date-input:focus{outline:3px solid var(--mn-gold);}
+
+
+  /* WYWAŻONE KAFELKI: biała karta + kolorowa kreska po lewej, spójnie dla polskiego i matematyki */
+  .chapter-card,
+  #mathTopics .chapter-card,
+  #chapters .chapter-card,
+  #subjectSelect .chapter-card,
+  .time-level-card{
+    background:#F9FAFB !important;
+    color:#1F2937 !important;
+    border-left:10px solid var(--card-accent,#8B5CF6) !important;
+    border-top:none !important;
+    border-right:none !important;
+    border-bottom:none !important;
+    box-shadow:0 5px 0 rgba(8,13,52,.32), 0 12px 22px rgba(0,0,0,.12) !important;
+  }
+
+  .chapter-card .chapter-name,
+  .chapter-card .sparkle-name,
+  .time-level-name{
+    color:#2D2A32 !important;
+    background:none !important;
+    -webkit-background-clip:initial !important;
+    background-clip:initial !important;
+    filter:none !important;
+    text-shadow:none !important;
+  }
+
+  .chapter-desc,
+  .chapter-progress,
+  .time-level-desc{
+    color:#5B5275 !important;
+    opacity:1 !important;
+  }
+
+  .chapter-card .chapter-icon,
+  .time-level-icon{
+    background:#FFFFFF !important;
+    color:#2D2A32 !important;
+    box-shadow:0 8px 18px rgba(31,41,55,.12), inset 0 1px 0 rgba(255,255,255,.8) !important;
+  }
+
+  #mathTopics .chapter-card::after,
+  #chapters .chapter-card::after{
+    color:#2D2A32 !important;
+    opacity:.10 !important;
+  }
+
+  /* Akcenty tematów matematycznych */
+  .chapter-card.topic-multiplication{--card-accent:#8B5CF6;}
+  .chapter-card.topic-division{--card-accent:#06B6D4;}
+  .chapter-card.topic-addition{--card-accent:#F97316;}
+  .chapter-card.topic-subtraction{--card-accent:#22C55E;}
+  .chapter-card.topic-time{--card-accent:#F59E0B;}
+
+  /* Akcenty tematów polskiego */
+  #chapters .chapter-card:nth-child(1){--card-accent:#38BDF8;}
+  #chapters .chapter-card:nth-child(2){--card-accent:#F97316;}
+  #chapters .chapter-card:nth-child(3){--card-accent:#84CC16;}
+  #chapters .chapter-card:nth-child(4){--card-accent:#FACC15;}
+  #chapters .chapter-card:nth-child(5){--card-accent:#A855F7;}
+
+  /* Akcenty wyboru przedmiotu i poziomów czasu */
+  #subjectSelect .chapter-card:nth-child(1){--card-accent:#A855F7;}
+  #subjectSelect .chapter-card:nth-child(2){--card-accent:#06B6D4;}
+  .time-level-card:nth-child(1){--card-accent:#06B6D4;}
+  .time-level-card:nth-child(2){--card-accent:#F59E0B;}
+  .time-level-card:nth-child(3){--card-accent:#22C55E;}
+  .time-level-card:nth-child(4){--card-accent:#EC4899;}
+  .time-level-card:nth-child(5){--card-accent:#8B5CF6;}
+  .time-level-card:nth-child(6){--card-accent:#F43F5E;}
+
+  /* Delikatniejsze tła światów: dalej zmieniają klimat, ale nie krzyczą */
+  body.theme-multiplication{--mn-bg1:#4F46E5;--mn-bg2:#171A5C;--mn-card:#333C7E;--mn-muted:#C9C7F7;}
+  body.theme-division{--mn-bg1:#0EA5E9;--mn-bg2:#12346D;--mn-card:#2F4D8C;--mn-muted:#D6F3FF;}
+  body.theme-addition{--mn-bg1:#F59E0B;--mn-bg2:#4C1D95;--mn-card:#49368C;--mn-muted:#FFE9BE;}
+  body.theme-subtraction{--mn-bg1:#16A34A;--mn-bg2:#164E63;--mn-card:#2F5F78;--mn-muted:#D9FBE8;}
+  body.theme-time{--mn-bg1:#7C3AED;--mn-bg2:#16213E;--mn-card:#3A3B88;--mn-muted:#DDD6FE;}
+  body.theme-polish{--mn-bg1:#9333EA;--mn-bg2:#2D1B69;--mn-card:#49368C;--mn-muted:#E9D5FF;}
+
+
+  /* PANEL ADMINISTRATORA */
+  .admin-list { display: grid; gap: 10px; margin: 14px 0; max-height: 420px; overflow: auto; padding-right: 4px; }
+  .admin-player-card { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 14px; }
+  .admin-player-top { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom: 8px; }
+  .admin-player-name { font-size: 18px; font-weight: 800; color: var(--mn-gold); word-break: break-word; }
+  .admin-player-meta { font-size: 12px; color: var(--mn-muted); line-height: 1.35; }
+  .admin-actions { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .admin-mini-btn { border: none; border-radius: 12px; padding: 12px 8px; font-family: inherit; font-weight: 800; cursor: pointer; background: var(--mn-face); color: var(--mn-ink); box-shadow: 0 3px 0 rgba(0,0,0,.28); }
+  .admin-mini-btn.danger { background: #ef4444; color: #fff; }
+  .admin-warning { background: rgba(239,68,68,.16); border: 1px solid rgba(239,68,68,.32); color: #FFE4E6; border-radius: 16px; padding: 14px; font-size: 14px; line-height: 1.45; margin: 12px 0; }
+  .admin-uid { font-size: 12px; color: var(--mn-muted); word-break: break-all; margin-top: 8px; }
+  .admin-secret-btn {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    z-index: 20;
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 999px;
+    background: rgba(255,255,255,.085);
+    color: rgba(255,255,255,.32);
+    font-size: 0;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+    opacity: .62;
+  }
+  .admin-secret-btn::before {
+    content: '';
+    display: block;
+    width: 7px;
+    height: 7px;
+    margin: 9.5px auto;
+    border-radius: 999px;
+    background: rgba(255,255,255,.38);
+  }
+  .admin-secret-btn:hover,
+  .admin-secret-btn:focus {
+    opacity: .9;
+    background: rgba(255,255,255,.13);
+    outline: 1px solid rgba(255,255,255,.18);
+  }
+
 </style>
 </head>
 <body>
+<div class="ambient-icons" aria-hidden="true">
+  <span class="ambient-icon">📖</span>
+  <span class="ambient-icon">🧮</span>
+  <span class="ambient-icon">🕰️</span>
+  <span class="ambient-icon">🏆</span>
+  <span class="ambient-icon">✏️</span>
+  <span class="ambient-icon">🔢</span>
+</div>
 <div class="app">
 
-  <div class="screen active" id="welcome">
+  <div class="screen active" id="accessGate">
+    <span class="start-sparkle gold"></span>
+    <span class="start-sparkle blue alt"></span>
+    <span class="start-sparkle cream"></span>
+    <div class="title">Mistrz Nauki</div>
+    <div class="subtitle">Wybierz sposób grania</div>
+    <div class="mascot">🦉</div>
+    <div id="syncStatus" class="sync-status"></div>
+    <div class="auth-panel">
+      <button class="btn" onclick="startLocalMode()"><span class="btn-icon">🎮</span>Graj bez logowania</button>
+      <button class="btn" onclick="showLoginScreen()"><span class="btn-icon">🔐</span>Zaloguj</button>
+      <button class="btn" onclick="showRegisterScreen()"><span class="btn-icon">✨</span>Zarejestruj</button>
+      <button class="btn btn-secondary" onclick="showScreen('infoScreen')"><span class="btn-icon">ℹ️</span>Info</button>
+    </div>
+    <div class="auth-small">Bez logowania zapis działa tylko na tym urządzeniu. Po zalogowaniu postępy mogą synchronizować się między urządzeniami.</div>
+    <button class="admin-secret-btn" onclick="showAdminScreen()" aria-label="Panel administratora" title="Panel administratora">•</button>
+  </div>
+
+  <div class="screen" id="loginScreen">
+    <div class="title">Logowanie</div>
+    <div class="subtitle">Wpisz nick i PIN</div>
+    <div class="mascot">🔐</div>
+    <div class="auth-form">
+      <input type="text" id="loginNick" class="auth-input" placeholder="Nick" maxlength="24" autocomplete="username">
+      <input type="password" id="loginPin" class="auth-input" placeholder="PIN" maxlength="12" inputmode="numeric" autocomplete="current-password">
+      <button class="btn" onclick="loginPlayer()"><span class="btn-icon">🚀</span>Zaloguj</button>
+      <div class="auth-message" id="loginMessage"></div>
+      <button class="btn btn-secondary" onclick="showScreen('accessGate')">← Wróć</button>
+    </div>
+  </div>
+
+  <div class="screen" id="registerScreen">
+    <div class="title">Rejestracja</div>
+    <div class="subtitle">Utwórz konto gracza</div>
+    <div class="mascot">✨</div>
+    <div class="auth-note">Nie wpisuj imienia i nazwiska. Wybierz pseudonim, np. RakietowyLis albo WesołaSowa. Nick złożony z imienia i nazwiska nie będzie respektowany.<br><br><strong>Zapamiętaj nick i PIN.</strong> Będą potrzebne przy kolejnym logowaniu. Ich późniejsza zmiana albo odzyskanie może zająć sporo czasu.</div>
+    <div class="auth-form">
+      <input type="text" id="registerNick" class="auth-input" placeholder="Nick" maxlength="24" autocomplete="username">
+      <input type="password" id="registerPin" class="auth-input" placeholder="PIN, min. 4 cyfry" maxlength="12" inputmode="numeric" autocomplete="new-password">
+      <input type="password" id="registerPin2" class="auth-input" placeholder="Powtórz PIN" maxlength="12" inputmode="numeric" autocomplete="new-password">
+      <button class="btn btn-secondary" onclick="suggestNick()"><span class="btn-icon">🎲</span>Wylosuj nick</button>
+      <button class="btn" onclick="registerPlayer()"><span class="btn-icon">✅</span>Zarejestruj</button>
+      <div class="auth-message" id="registerMessage"></div>
+      <button class="btn btn-secondary" onclick="showScreen('accessGate')">← Wróć</button>
+    </div>
+  </div>
+
+  <div class="screen" id="infoScreen">
+    <div class="title">Info dla rodziców</div>
+    <div class="subtitle">Jak działa zapis postępów</div>
+    <div class="info-card"><h3>Graj bez logowania</h3><p>Postępy, punkty i trofea zapisują się tylko w tej przeglądarce na tym urządzeniu. Po zmianie urządzenia albo wyczyszczeniu danych przeglądarki mogą zniknąć.</p></div>
+    <div class="info-card"><h3>Gra po zalogowaniu</h3><p>Konto składa się z nicku i PIN-u. Gra zapisuje w chmurze Firebase nick, techniczny identyfikator konta, postępy, punkty, trofea oraz datę ostatniej aktualizacji.</p><p>Dane są przechowywane na serwerach w Europie.</p><p>Nie wymagamy imienia, nazwiska, maila ani telefonu. Prosimy, aby dziecko nie wpisywało imienia i nazwiska jako nicka. Nick złożony z imienia i nazwiska nie będzie respektowany.</p></div>
+    <div class="info-card"><h3>Brak internetu</h3><p>Po zalogowaniu gra robi lokalną kopię postępów. Jeśli internet chwilowo nie działa, dziecko może grać dalej, a gra spróbuje zsynchronizować postępy po odzyskaniu połączenia.</p></div>
+    <div class="info-card"><h3>PIN</h3><p>PIN służy tylko do tej gry. Nie należy używać PIN-u takiego samego jak do telefonu, konta szkolnego, banku albo innych usług.</p><p>W razie konieczności resetu PIN-u wyślij wiadomość na adres <strong>gra.mistrz.nauki@gmail.com</strong>. W mailu podaj nick gracza, ale nie podawaj PIN-u.</p></div>
+    <div class="info-card"><h3>Od autora</h3><p>Gra została stworzona z myślą o wszystkich dzieciach, które uczą się w szkole, ale tata, który ją robi, najbardziej myśli o swoim synku Stasiu.</p></div>
+    <button class="btn btn-secondary" onclick="showScreen('accessGate')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="adminScreen">
+    <div class="title">Panel administratora</div>
+    <div class="subtitle">Reset PIN-u i usuwanie kont</div>
+    <div class="mascot">🛠️</div>
+    <div class="admin-warning">Ten panel powinien działać tylko dla konta administratora Google wpisanego w regułach Firebase. Nie używaj go przy dzieciach na ekranie — pokazuje listę kont graczy.</div>
+    <div class="auth-form">
+      <button class="btn" onclick="adminGoogleLogin()"><span class="btn-icon">🔐</span>Zaloguj jako administrator Google</button>
+      <button class="btn btn-secondary" onclick="loadAdminPlayers()"><span class="btn-icon">🔄</span>Odśwież listę kont</button>
+      <button class="btn btn-secondary" onclick="adminLogout()"><span class="btn-icon">🚪</span>Wyloguj administratora</button>
+      <div class="auth-message" id="adminMessage"></div>
+      <div class="admin-uid" id="adminUidInfo"></div>
+    </div>
+    <div class="admin-list" id="adminPlayersList"></div>
+    <button class="btn btn-secondary" onclick="showScreen('accessGate')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="welcome">
     <div class="title">Mistrz Nauki</div>
     <div class="subtitle">Hej! Powiedz mi, jak masz na imię</div>
     <div class="mascot">🦉</div>
@@ -193,6 +609,7 @@
       </button>
       <button class="btn btn-secondary" onclick="openTrophies('all')"><span class="btn-icon">🏆</span>Wszystkie trofea</button>
       <button class="btn btn-secondary" onclick="changeName()"><span class="btn-icon">✏️</span>Zmień imię</button>
+      <button class="btn btn-secondary" onclick="logoutPlayer()"><span class="btn-icon">🚪</span>Wyjście / zmień tryb zapisu</button>
       <button class="btn btn-danger" onclick="confirmReset('all')"><span class="btn-icon">🗑️</span>Wyczyść wszystkie postępy</button>
     </div>
   </div>
@@ -422,48 +839,78 @@
       <div class="stat-card"><div class="stat-value" id="mathGamesPlayed">0</div><div class="stat-label">Rund</div></div>
     </div>
     <div class="menu" id="mathHomeMenu">
-      <button class="btn" onclick="showScreen('mathRanges')"><span class="btn-icon">🧮</span>Zagraj!</button>
+      <button class="btn" onclick="showScreen('mathTopics')"><span class="btn-icon">🧮</span>Zagraj!</button>
       <button class="btn btn-secondary" onclick="openTrophies('math')"><span class="btn-icon">🏆</span>Moje trofea</button>
       <button class="btn btn-danger" onclick="confirmReset('math')"><span class="btn-icon">🗑️</span>Wyczyść postępy z matematyki</button>
       <button class="btn btn-secondary" onclick="showScreen('subjectSelect')"><span class="btn-icon">🎒</span>← Wybór przedmiotu</button>
     </div>
   </div>
 
-  <div class="screen" id="mathRanges">
+  <div class="screen" id="mathTopics">
     <div class="title" style="font-size:24px">Wybierz temat</div>
-    <div class="subtitle">Wybierz zakres mnożenia</div>
+    <div class="subtitle">Co dzisiaj trenujemy?</div>
     <div class="mode-grid">
-      <button class="chapter-card" onclick="selectMathRange('math_0_50')">
-        <div class="chapter-icon">🟢</div>
-        <div class="chapter-info">
-          <div class="chapter-name">Mnożenie 0–50</div>
-          <div class="chapter-desc">Obecny poziom: wyniki od 0 do 50</div>
-          <div class="chapter-progress" id="progress-math_0_50">Rund: 0</div>
-        </div>
+      <button class="chapter-card topic-multiplication" onclick="selectMathTopic('multiplication')">
+        <div class="chapter-icon">✖️</div>
+        <div class="chapter-info"><div class="chapter-name"><span class="sparkle-name">Mnożenie</span></div><div class="chapter-desc">Tabliczka mnożenia i szybkie liczenie iloczynów</div><div class="chapter-progress" id="progress-topic-multiplication">Rund: 0</div></div>
       </button>
-      <button class="chapter-card" onclick="selectMathRange('math_50_100')">
-        <div class="chapter-icon">🟠</div>
-        <div class="chapter-info">
-          <div class="chapter-name">Mnożenie 50–100</div>
-          <div class="chapter-desc">Większe wyniki i trudniejsze przykłady</div>
-          <div class="chapter-progress" id="progress-math_50_100">Rund: 0</div>
-        </div>
+      <button class="chapter-card topic-division" onclick="selectMathTopic('division')">
+        <div class="chapter-icon">➗</div>
+        <div class="chapter-info"><div class="chapter-name"><span class="sparkle-name">Dzielenie</span></div><div class="chapter-desc">Dzielenie bez reszty, od łatwych do mocniejszych przykładów</div><div class="chapter-progress" id="progress-topic-division">Rund: 0</div></div>
       </button>
-      <button class="chapter-card" onclick="selectMathRange('math_0_100')">
-        <div class="chapter-icon">🔵</div>
-        <div class="chapter-info">
-          <div class="chapter-name">Mnożenie 0–100</div>
-          <div class="chapter-desc">Pełny zakres: od prostych do mocniejszych działań</div>
-          <div class="chapter-progress" id="progress-math_0_100">Rund: 0</div>
-        </div>
+      <button class="chapter-card topic-addition" onclick="selectMathTopic('addition')">
+        <div class="chapter-icon">➕</div>
+        <div class="chapter-info"><div class="chapter-name"><span class="sparkle-name">Dodawanie</span></div><div class="chapter-desc">Sumy w zakresach 0–50, 50–100 i 0–100</div><div class="chapter-progress" id="progress-topic-addition">Rund: 0</div></div>
+      </button>
+      <button class="chapter-card topic-subtraction" onclick="selectMathTopic('subtraction')">
+        <div class="chapter-icon">➖</div>
+        <div class="chapter-info"><div class="chapter-name"><span class="sparkle-name">Odejmowanie</span></div><div class="chapter-desc">Odejmuj krok po kroku i szukaj brakujących liczb</div><div class="chapter-progress" id="progress-topic-subtraction">Rund: 0</div></div>
+      </button>
+      <button class="chapter-card topic-time time-mode-card" onclick="selectMathTopic('time')">
+        <div class="chapter-icon">🕰️</div>
+        <div class="chapter-info"><div class="chapter-name"><span class="sparkle-name">Znawca czasu</span></div><div class="chapter-desc">Zegary, wskazówki, godziny, daty i miesiące</div><div class="chapter-progress" id="progress-topic-time">Rund: 0</div></div>
       </button>
     </div>
     <button class="btn btn-secondary" onclick="showScreen('mathHome')">← Wróć</button>
   </div>
 
+  <div class="screen" id="mathRanges">
+    <div class="title" style="font-size:24px" id="mathRangesTitle">Wybierz zakres</div>
+    <div class="subtitle" id="mathRangesSubtitle">Wybierz poziom działań</div>
+    <div class="mode-grid">
+      <button class="chapter-card" onclick="selectMathRange('0_50')">
+        <div class="chapter-icon">🟢</div>
+        <div class="chapter-info"><div class="chapter-name" id="rangeName0_50">0–50</div><div class="chapter-desc" id="rangeDesc0_50">Łatwiejsze przykłady</div><div class="chapter-progress" id="progress-range-0_50">Rund: 0</div></div>
+      </button>
+      <button class="chapter-card" onclick="selectMathRange('50_100')">
+        <div class="chapter-icon">🟠</div>
+        <div class="chapter-info"><div class="chapter-name" id="rangeName50_100">50–100</div><div class="chapter-desc" id="rangeDesc50_100">Większe liczby i trudniejsze przykłady</div><div class="chapter-progress" id="progress-range-50_100">Rund: 0</div></div>
+      </button>
+      <button class="chapter-card" onclick="selectMathRange('0_100')">
+        <div class="chapter-icon">🔵</div>
+        <div class="chapter-info"><div class="chapter-name" id="rangeName0_100">0–100</div><div class="chapter-desc" id="rangeDesc0_100">Pełny zakres</div><div class="chapter-progress" id="progress-range-0_100">Rund: 0</div></div>
+      </button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('mathTopics')">← Wróć</button>
+  </div>
+
+  <div class="screen" id="timeLevels">
+    <div class="title" style="font-size:24px">Znawca czasu</div>
+    <div class="subtitle">Wybierz zegarową przygodę</div>
+    <div class="time-level-grid">
+      <button class="time-level-card" onclick="selectTimeVariant('clockEasy')"><div class="time-level-icon">⏰</div><div><div class="time-level-name">Zegarmistrz startowy</div><div class="time-level-desc">Pełne godziny, połówki i bardzo czytelna tarcza.</div><div class="chapter-progress" id="progress-time-clockEasy">Rund: 0</div></div></button>
+      <button class="time-level-card" onclick="selectTimeVariant('clockMinutes')"><div class="time-level-icon">🕰️</div><div><div class="time-level-name">Minuty i kwadranse</div><div class="time-level-desc">Kwadranse, połówki i minuty co 5.</div><div class="chapter-progress" id="progress-time-clockMinutes">Rund: 0</div></div></button>
+      <button class="time-level-card" onclick="selectTimeVariant('clockSet')"><div class="time-level-icon">🛠️</div><div><div class="time-level-name">Władca wskazówek</div><div class="time-level-desc">Ustaw wskazówki palcem albo myszką.</div><div class="chapter-progress" id="progress-time-clockSet">Rund: 0</div></div></button>
+      <button class="time-level-card" onclick="selectTimeVariant('clockDigital')"><div class="time-level-icon">📟</div><div><div class="time-level-name">Cyfrowy kontra tarcza</div><div class="time-level-desc">Dopasuj wyświetlacz do zegara analogowego.</div><div class="chapter-progress" id="progress-time-clockDigital">Rund: 0</div></div></button>
+      <button class="time-level-card" onclick="selectTimeVariant('calendar')"><div class="time-level-icon">📅</div><div><div class="time-level-name">Kalendarz startowy</div><div class="time-level-desc">Daty, miesiące i zapis 15.09.2022.</div><div class="chapter-progress" id="progress-time-calendar">Rund: 0</div></div></button>
+      <button class="time-level-card" onclick="selectTimeVariant('mixed')"><div class="time-level-icon">🌟</div><div><div class="time-level-name">Miks czasu</div><div class="time-level-desc">Zegary i daty razem, ale bez zgadywania dni tygodnia z kosmosu.</div><div class="chapter-progress" id="progress-time-mixed">Rund: 0</div></div></button>
+    </div>
+    <button class="btn btn-secondary" onclick="showScreen('mathTopics')">← Wróć</button>
+  </div>
+
   <div class="screen" id="mathModes">
     <div class="title" style="font-size:24px" id="mathModesTitle">Wybierz tryb</div>
-    <div class="subtitle">Każdy uczy czegoś innego</div>
+    <div class="subtitle" id="mathModesSubtitle">Każdy uczy czegoś innego</div>
     <div class="mode-grid">
       <button class="mode-card" onclick="startMathGame('easy')"><div class="mode-icon">🌱</div><div class="mode-info"><div class="mode-name">Spokojny start</div><div class="mode-desc">10 pytań, łatwiejsze działania, bez czasu</div></div></button>
       <button class="mode-card" onclick="startMathGame('normal')"><div class="mode-icon">⚡</div><div class="mode-info"><div class="mode-name">Normalny trening</div><div class="mode-desc">15 pytań z wybranego zakresu</div></div></button>
@@ -527,6 +974,21 @@
     <button class="btn btn-secondary" style="margin-top:10px" onclick="quitGame()">← Wyjdź do menu</button>
   </div>
 
+
+  <div class="screen time-panel" id="mathTimeGame">
+    <div class="game-header">
+      <div class="badge chapter" id="timeBadge">🕰️ Znawca czasu</div>
+      <div class="badge">⭐ <span id="timeScore">0</span></div>
+      <div class="badge lives" id="timeLives">❤️❤️❤️</div>
+      <div class="badge">📝 <span id="timeProgress">1</span>/10</div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="timeProgressFill" style="width: 0%"></div></div>
+    <div id="timeQuestionArea"></div>
+    <div class="time-feedback" id="timeFeedback"></div>
+    <div id="timeActions"></div>
+    <button class="btn btn-secondary" style="margin-top:14px" onclick="quitGame()">← Wyjdź</button>
+  </div>
+
   <div class="screen" id="results">
     <div class="result-emoji" id="resultEmoji">🎉</div>
     <div class="result-title" id="resultTitle">Świetnie!</div>
@@ -540,7 +1002,7 @@
     </div>
     <div class="menu">
       <button class="btn" onclick="repeatGame()"><span class="btn-icon">🔄</span>Zagraj jeszcze raz</button>
-      <button class="btn btn-secondary" onclick="showScreen(state.subject === 'math' ? 'mathModes' : ((state.mode === 'speech' || state.mode === 'speechHard') ? 'speechModes' : 'modes'))"><span class="btn-icon">🎯</span>Zmień tryb</button>
+      <button class="btn btn-secondary" onclick="showScreen(state.subject === 'math' ? (state.mode === 'time' ? 'timeLevels' : 'mathModes') : ((state.mode === 'speech' || state.mode === 'speechHard') ? 'speechModes' : 'modes'))"><span class="btn-icon">🎯</span>Zmień tryb</button>
       <button class="btn btn-secondary" onclick="showScreen(state.subject === 'math' ? 'mathHome' : 'home')"><span class="btn-icon">🏠</span>Do menu</button>
     </div>
   </div>
@@ -576,6 +1038,29 @@
     </div>
   </div>
 </div>
+
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+  import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyD56LvmrEsu1q0X02iPzyBKwXCvuf7-P2Y",
+    authDomain: "gra-dla-stasia-d7ec1.firebaseapp.com",
+    projectId: "gra-dla-stasia-d7ec1",
+    storageBucket: "gra-dla-stasia-d7ec1.firebasestorage.app",
+    messagingSenderId: "44817850974",
+    appId: "1:44817850974:web:4c589e4d22b948c3584acf"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  window.firebaseGame = { app, auth, db, doc, getDoc, setDoc, updateDoc, deleteDoc, getDocs, collection, serverTimestamp, signInAnonymously, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signOut };
+  window.dispatchEvent(new Event('firebaseGameReady'));
+</script>
 
 <script>
 // ===========================
@@ -1295,6 +1780,545 @@ const EXPLANATIONS = {
   'ę': 'piszemy przez Ę'
 };
 
+
+// ===========================
+// BEZPIECZNE ODMIANY WYRAZÓW
+// ===========================
+// Mechanika gry zostaje bez zmian: dziecko nadal uzupełnia tę samą pisownię
+// albo wybiera poprawny zapis. Losowo zmienia się tylko forma wyrazu i podpowiedź.
+// Dodajemy wyłącznie ręcznie sprawdzone formy, w których ćwiczona pisownia nadal występuje.
+const POLISH_INFLECTIONS = {
+  "rzeka": [
+    { w: "rzeki", c: "Nie ma tej dużej rzeki" },
+    { w: "rzeką", c: "Idę drogą nad rzeką" },
+    { w: "rzekę", c: "Widzę szeroką rzekę" },
+    { w: "rzekami", c: "Płyniemy między rzekami" },
+    { w: "rzekach", c: "Rozmawiamy o polskich rzekach" },
+    { w: "rzekom", c: "Przyglądamy się rzekom na mapie" }
+  ],
+  "drzewo": [
+    { w: "drzewa", c: "W parku rosną wysokie drzewa" },
+    { w: "drzewem", c: "Stoję pod dużym drzewem" },
+    { w: "drzewie", c: "Na drzewie siedzi ptak" },
+    { w: "drzewami", c: "Spacerujemy między drzewami" },
+    { w: "drzewach", c: "Ptaki mieszkają na drzewach" },
+    { w: "drzewom", c: "Przyglądam się starym drzewom" }
+  ],
+  "grzyb": [
+    { w: "grzyba", c: "W lesie znalazłem dużego grzyba" },
+    { w: "grzybem", c: "Koszyk pachnie świeżym grzybem" },
+    { w: "grzybie", c: "Opowiadamy o leśnym grzybie" },
+    { w: "grzyby", c: "W koszyku leżą grzyby" },
+    { w: "grzybów", c: "Nie zbieramy nieznanych grzybów" },
+    { w: "grzybami", c: "Wracamy z koszem pełnym grzybami" }
+  ],
+  "krzesło": [
+    { w: "krzesła", c: "W klasie stoją krzesła" },
+    { w: "krzesłem", c: "Plecak stoi pod krzesłem" },
+    { w: "krześle", c: "Siedzę na krześle" },
+    { w: "krzesłami", c: "Ustawiamy stolik z krzesłami" },
+    { w: "krzesłach", c: "Uczniowie siedzą na krzesłach" }
+  ],
+  "morze": [
+    { w: "morza", c: "Fale płyną do brzegu morza" },
+    { w: "morzem", c: "Latem spacerujemy nad morzem" },
+    { w: "morzu", c: "W morzu pływają ryby" },
+    { w: "morzach", c: "Czytamy o dalekich morzach" },
+    { w: "morzami", c: "Podróżnik zachwyca się morzami" }
+  ],
+  "burza": [
+    { w: "burzy", c: "Podczas burzy słychać grzmoty" },
+    { w: "burzą", c: "Niebo straszy burzą" },
+    { w: "burzę", c: "Widzę burzę za oknem" },
+    { w: "burze", c: "Latem zdarzają się burze" },
+    { w: "burzami", c: "Nie lubię nocy z burzami" },
+    { w: "burzach", c: "Rozmawiamy o silnych burzach" }
+  ],
+  "żaba": [
+    { w: "żaby", c: "Nad stawem kumkają żaby" },
+    { w: "żabą", c: "Interesuję się zieloną żabą" },
+    { w: "żabę", c: "Widzę zieloną żabę" },
+    { w: "żabami", c: "Dzieci obserwują staw z żabami" },
+    { w: "żabach", c: "Czytamy książkę o żabach" }
+  ],
+  "żyrafa": [
+    { w: "żyrafy", c: "W zoo stoją wysokie żyrafy" },
+    { w: "żyrafą", c: "Zachwycam się wysoką żyrafą" },
+    { w: "żyrafę", c: "W zoo widzę żyrafę" },
+    { w: "żyrafami", c: "Opiekun idzie za żyrafami" },
+    { w: "żyrafach", c: "Opowiadamy o żyrafach" }
+  ],
+  "książka": [
+    { w: "książki", c: "Nie ma mojej ulubionej książki" },
+    { w: "książką", c: "Zasypiam z ciekawą książką" },
+    { w: "książkę", c: "Czytam ciekawą książkę" },
+    { w: "książkami", c: "Półka jest pełna książkami" },
+    { w: "książkach", c: "Rozmawiamy o książkach" },
+    { w: "książkom", c: "Przyglądam się starym książkom" }
+  ],
+  "chleb": [
+    { w: "chleba", c: "Kromka świeżego chleba" },
+    { w: "chlebem", c: "Kanapka z chlebem i serem" },
+    { w: "chlebie", c: "Rozmawiamy o chrupiącym chlebie" },
+    { w: "chleby", c: "W piekarni leżą świeże chleby" },
+    { w: "chlebów", c: "Kupujemy kilka chlebów" },
+    { w: "chlebami", c: "Kosz pachnie chlebami" }
+  ],
+  "chmura": [
+    { w: "chmury", c: "Na niebie płyną szare chmury" },
+    { w: "chmurą", c: "Słońce schowało się za chmurą" },
+    { w: "chmurę", c: "Widzę wielką chmurę" },
+    { w: "chmurami", c: "Samolot leci nad chmurami" },
+    { w: "chmurach", c: "Szukamy kształtów w chmurach" }
+  ],
+  "mucha": [
+    { w: "muchy", c: "W pokoju latają muchy" },
+    { w: "muchą", c: "Kot interesuje się muchą" },
+    { w: "muchę", c: "Widzę muchę na szybie" },
+    { w: "muchami", c: "Nie lubię namiotu z muchami" },
+    { w: "muchach", c: "Czytamy o muchach" }
+  ],
+  "herbata": [
+    { w: "herbaty", c: "Kubek gorącej herbaty" },
+    { w: "herbatą", c: "Termos z ciepłą herbatą" },
+    { w: "herbatę", c: "Piję herbatę z cytryną" },
+    { w: "herbatami", c: "Na stole stoją kubki z herbatami" },
+    { w: "herbatach", c: "Rozmawiamy o owocowych herbatach" }
+  ],
+  "hamak": [
+    { w: "hamaka", c: "Nie ma wolnego hamaka" },
+    { w: "hamakiem", c: "Leżę pod kolorowym hamakiem" },
+    { w: "hamaku", c: "Odpoczywam w hamaku" },
+    { w: "hamaki", c: "W ogrodzie wiszą hamaki" },
+    { w: "hamakach", c: "Dzieci bujają się w hamakach" }
+  ],
+  "hotel": [
+    { w: "hotelu", c: "Śpimy w wygodnym hotelu" },
+    { w: "hotelem", c: "Autobus zatrzymał się przed hotelem" },
+    { w: "hotel", c: "Na wakacjach wybieramy hotel" },
+    { w: "hotele", c: "W mieście stoją wysokie hotele" },
+    { w: "hotelach", c: "Turyści mieszkają w hotelach" }
+  ],
+  "góra": [
+    { w: "góry", c: "Idziemy w wysokie góry" },
+    { w: "górą", c: "Nad górą świeci słońce" },
+    { w: "górze", c: "Na górze leży śnieg" },
+    { w: "górami", c: "Zachwycamy się górami" },
+    { w: "górach", c: "Latem chodzimy po górach" }
+  ],
+  "królik": [
+    { w: "królika", c: "Marchewka dla królika" },
+    { w: "królikiem", c: "Opiekuję się królikiem" },
+    { w: "króliku", c: "Czytam bajkę o króliku" },
+    { w: "króliki", c: "W klatce siedzą króliki" },
+    { w: "królików", c: "Karmię kilka królików" },
+    { w: "królikami", c: "Bawimy się z królikami" }
+  ],
+  "ołówek": [
+    { w: "ołówka", c: "Nie mam ostrego ołówka" },
+    { w: "ołówkiem", c: "Rysuję ołówkiem" },
+    { w: "ołówku", c: "Mówimy o żółtym ołówku" },
+    { w: "ołówki", c: "W piórniku leżą ołówki" },
+    { w: "ołówków", c: "Brakuje kolorowych ołówków" },
+    { w: "ołówkami", c: "Rysuję kilkoma ołówkami" }
+  ],
+  "wózek": [
+    { w: "wózka", c: "Koło od wózka" },
+    { w: "wózkiem", c: "Idziemy z wózkiem przez park" },
+    { w: "wózku", c: "Miś siedzi w wózku" },
+    { w: "wózki", c: "Przed sklepem stoją wózki" },
+    { w: "wózków", c: "Nie ma wolnych wózków" },
+    { w: "wózkami", c: "Jedziemy między wózkami" }
+  ],
+  "ulica": [
+    { w: "ulicy", c: "Idę po spokojnej ulicy" },
+    { w: "ulicą", c: "Spacerujemy szeroką ulicą" },
+    { w: "ulicę", c: "Przechodzę przez ulicę" },
+    { w: "ulice", c: "W mieście są długie ulice" },
+    { w: "ulicami", c: "Autobus jedzie ulicami" },
+    { w: "ulicach", c: "Na ulicach świecą latarnie" }
+  ],
+  "kura": [
+    { w: "kury", c: "W kurniku chodzą kury" },
+    { w: "kurą", c: "Opiekuję się kurą" },
+    { w: "kurę", c: "Widzę kurę na podwórku" },
+    { w: "kurami", c: "Babcia zajmuje się kurami" },
+    { w: "kurach", c: "Rozmawiamy o kurach" }
+  ],
+  "kubek": [
+    { w: "kubka", c: "Nie ma mojego kubka" },
+    { w: "kubkiem", c: "Idę z kubkiem herbaty" },
+    { w: "kubku", c: "W kubku jest mleko" },
+    { w: "kubki", c: "Na stole stoją kubki" },
+    { w: "kubków", c: "Brakuje dwóch kubków" },
+    { w: "kubkami", c: "Niosę tacę z kubkami" }
+  ],
+  "mąka": [
+    { w: "mąki", c: "Do ciasta potrzebuję mąki" },
+    { w: "mąką", c: "Blat jest posypany mąką" },
+    { w: "mąkę", c: "Wsypuję mąkę do miski" },
+    { w: "mąkach", c: "Czytamy o różnych mąkach" }
+  ],
+  "trąba": [
+    { w: "trąby", c: "Słoń używa swojej trąby" },
+    { w: "trąbą", c: "Słoń macha trąbą" },
+    { w: "trąbę", c: "Widzę długą trąbę słonia" },
+    { w: "trąby", c: "W orkiestrze grają trąby" },
+    { w: "trąbami", c: "Muzycy idą z trąbami" },
+    { w: "trąbach", c: "Mówimy o głośnych trąbach" }
+  ],
+  "łąka": [
+    { w: "łąki", c: "Kwiaty rosną na środku łąki" },
+    { w: "łąką", c: "Nad łąką latają motyle" },
+    { w: "łąkę", c: "Widzę zieloną łąkę" },
+    { w: "łąki", c: "Za domem są dwie łąki" },
+    { w: "łąkami", c: "Spacerujemy między łąkami" },
+    { w: "łąkach", c: "Na łąkach pasą się konie" }
+  ],
+  "ręka": [
+    { w: "ręki", c: "Palce u ręki" },
+    { w: "ręką", c: "Macham ręką na pożegnanie" },
+    { w: "rękę", c: "Podnoszę rękę do odpowiedzi" },
+    { w: "ręce", c: "Moje ręce są czyste" },
+    { w: "rękami", c: "Klaszczę rękami" },
+    { w: "rękach", c: "Trzymam piłkę w rękach" }
+  ],
+  "tęcza": [
+    { w: "tęczy", c: "Kolory tęczy widać po deszczu" },
+    { w: "tęczą", c: "Zachwycam się piękną tęczą" },
+    { w: "tęczę", c: "Widzę tęczę na niebie" },
+    { w: "tęcze", c: "Na obrazku są dwie tęcze" },
+    { w: "tęczami", c: "Niebo wygląda jak z tęczami" },
+    { w: "tęczach", c: "Rozmawiamy o tęczach" }
+  ],
+  "wędka": [
+    { w: "wędki", c: "Nie mam swojej wędki" },
+    { w: "wędką", c: "Łowię ryby wędką" },
+    { w: "wędkę", c: "Biorę wędkę nad jezioro" },
+    { w: "wędki", c: "W sklepie stoją wędki" },
+    { w: "wędkami", c: "Wujek idzie z wędkami" },
+    { w: "wędkach", c: "Rozmawiamy o wędkach" }
+  ],
+  "pięta": [
+    { w: "pięty", c: "Dotykam pięty" },
+    { w: "piętą", c: "Staję na pięcie" },
+    { w: "piętę", c: "Boli mnie pięta" },
+    { w: "pięty", c: "Po biegu bolą mnie pięty" },
+    { w: "piętami", c: "Stukam piętami o podłogę" },
+    { w: "piętach", c: "Mam plastry na piętach" }
+  ],
+  "rzepa": [
+    { w: "rzepy", c: "W koszyku leżą rzepy" },
+    { w: "rzepą", c: "Gotuję zupę z rzepą" },
+    { w: "rzepę", c: "Wyciągam rzepę z ziemi" }
+  ],
+  "rzecz": [
+    { w: "rzeczy", c: "Pakuję swoje rzeczy" },
+    { w: "rzeczą", c: "Zajmuję się ważną rzeczą" },
+    { w: "rzeczach", c: "Rozmawiamy o ciekawych rzeczach" }
+  ],
+  "rzut": [
+    { w: "rzuty", c: "Na lekcji ćwiczymy rzuty" },
+    { w: "rzutem", c: "Piłka poleciała mocnym rzutem" },
+    { w: "rzucie", c: "Mówimy o dobrym rzucie" }
+  ],
+  "rzodkiewka": [
+    { w: "rzodkiewki", c: "Na talerzu leżą rzodkiewki" },
+    { w: "rzodkiewką", c: "Kanapka z rzodkiewką" },
+    { w: "rzodkiewkę", c: "Kroję rzodkiewkę" }
+  ],
+  "grzeczny": [
+    { w: "grzeczna", c: "Grzeczna dziewczynka słucha pani" },
+    { w: "grzeczne", c: "Grzeczne dzieci czekają w kolejce" },
+    { w: "grzeczni", c: "Grzeczni uczniowie podnoszą ręce" },
+    { w: "grzecznego", c: "Chwalę grzecznego kolegę" }
+  ],
+  "grzejnik": [
+    { w: "grzejnika", c: "Nie dotykaj gorącego grzejnika" },
+    { w: "grzejnikiem", c: "Stoję obok grzejnika" },
+    { w: "grzejniku", c: "Suszę ręcznik na grzejniku" },
+    { w: "grzejniki", c: "W sali są dwa grzejniki" }
+  ],
+  "krzak": [
+    { w: "krzaka", c: "Za domem nie ma już krzaka" },
+    { w: "krzakiem", c: "Kot schował się za krzakiem" },
+    { w: "krzaku", c: "Ptak siedzi na krzaku" },
+    { w: "krzaki", c: "W ogrodzie rosną krzaki" }
+  ],
+  "przygoda": [
+    { w: "przygody", c: "Na wakacjach czekają przygody" },
+    { w: "przygodą", c: "Wycieczka była wielką przygodą" },
+    { w: "przygodę", c: "Opisuję ciekawą przygodę" }
+  ],
+  "przerwa": [
+    { w: "przerwy", c: "Nie mogę się doczekać przerwy" },
+    { w: "przerwą", c: "Rozmawiamy przed przerwą" },
+    { w: "przerwę", c: "Mamy długą przerwę" }
+  ],
+  "brzoza": [
+    { w: "brzozy", c: "Przy drodze rosną brzozy" },
+    { w: "brzozą", c: "Stoję pod białą brzozą" },
+    { w: "brzozę", c: "Widzę wysoką brzozę" }
+  ],
+  "orzech": [
+    { w: "orzecha", c: "Wiewiórka szuka orzecha" },
+    { w: "orzechem", c: "Ciasto pachnie orzechem" },
+    { w: "orzechu", c: "Mówimy o włoskim orzechu" },
+    { w: "orzechy", c: "W misce leżą orzechy" }
+  ],
+  "lekarz": [
+    { w: "lekarza", c: "Idę do lekarza" },
+    { w: "lekarzem", c: "Rozmawiam z lekarzem" },
+    { w: "lekarzu", c: "Opowiadam o dobrym lekarzu" },
+    { w: "lekarze", c: "Lekarze pomagają chorym" }
+  ],
+  "pisarz": [
+    { w: "pisarza", c: "Czytam książkę znanego pisarza" },
+    { w: "pisarzem", c: "Spotykam się z pisarzem" },
+    { w: "pisarzu", c: "Mówimy o polskim pisarzu" },
+    { w: "pisarze", c: "Pisarze tworzą opowieści" }
+  ],
+  "żółw": [
+    { w: "żółwia", c: "Karmię małego żółwia" },
+    { w: "żółwiem", c: "Opiekuję się żółwiem" },
+    { w: "żółwiu", c: "Czytam bajkę o żółwiu" },
+    { w: "żółwie", c: "W akwarium mieszkają żółwie" }
+  ],
+  "żelazko": [
+    { w: "żelazka", c: "Nie dotykaj gorącego żelazka" },
+    { w: "żelazkiem", c: "Mama prasuje żelazkiem" },
+    { w: "żelazku", c: "Mówimy o nowym żelazku" }
+  ],
+  "żółty": [
+    { w: "żółta", c: "Żółta piłka leży na trawie" },
+    { w: "żółte", c: "Żółte kwiaty rosną w ogrodzie" },
+    { w: "żółtym", c: "Piszę żółtym flamastrem" },
+    { w: "żółtego", c: "Szukam żółtego klocka" }
+  ],
+  "ważny": [
+    { w: "ważna", c: "To jest ważna sprawa" },
+    { w: "ważne", c: "To są ważne zasady" },
+    { w: "ważni", c: "W drużynie wszyscy są ważni" },
+    { w: "ważnego", c: "Nie zapomnij ważnego zeszytu" }
+  ],
+  "duży": [
+    { w: "duża", c: "Duża piłka leży pod stołem" },
+    { w: "duże", c: "Duże drzewa rosną w parku" },
+    { w: "duzi", c: "Duzi chłopcy grają w piłkę" },
+    { w: "dużego", c: "Widzę dużego psa" }
+  ],
+  "różowy": [
+    { w: "różowa", c: "Różowa kredka leży na biurku" },
+    { w: "różowe", c: "Różowe kwiaty stoją w wazonie" },
+    { w: "różowym", c: "Rysuję różowym mazakiem" },
+    { w: "różowego", c: "Szukam różowego zeszytu" }
+  ],
+  "różny": [
+    { w: "różna", c: "Każda odpowiedź jest różna" },
+    { w: "różne", c: "W pudełku są różne klocki" },
+    { w: "różni", c: "Różni uczniowie mają różne pomysły" },
+    { w: "różnego", c: "Próbuję różnego jedzenia" }
+  ],
+  "leżeć": [
+    { w: "leżę", c: "Leżę na kocu w ogrodzie" },
+    { w: "leżysz", c: "Ty leżysz na kanapie" },
+    { w: "leży", c: "Piłka leży pod stołem" },
+    { w: "leżymy", c: "Leżymy na trawie" },
+    { w: "leżą", c: "Książki leżą na półce" }
+  ],
+  "żyć": [
+    { w: "żyję", c: "Ja żyję zdrowo i aktywnie" },
+    { w: "żyjesz", c: "Ty żyjesz blisko szkoły" },
+    { w: "żyje", c: "Ryba żyje w wodzie" },
+    { w: "żyjemy", c: "My żyjemy w Polsce" },
+    { w: "żyją", c: "Zwierzęta żyją w lesie" }
+  ],
+  "żart": [
+    { w: "żartu", c: "Nie rozumiem tego żartu" },
+    { w: "żartem", c: "Powiedziałem to żartem" },
+    { w: "żarcie", c: "Rozmawiamy o żarcie" },
+    { w: "żarty", c: "Koledzy opowiadają żarty" }
+  ],
+  "chodzić": [
+    { w: "chodzę", c: "Chodzę codziennie do szkoły" },
+    { w: "chodzisz", c: "Ty chodzisz szybko" },
+    { w: "chodzi", c: "On chodzi po chodniku" },
+    { w: "chodzimy", c: "Chodzimy razem do klasy" },
+    { w: "chodzą", c: "Dzieci chodzą parami" }
+  ],
+  "chować": [
+    { w: "chowam", c: "Chowam klocki do pudełka" },
+    { w: "chowasz", c: "Ty chowasz zeszyt do plecaka" },
+    { w: "chowa", c: "Kot chowa się pod stołem" },
+    { w: "chowamy", c: "Chowamy zabawki po zabawie" },
+    { w: "chowają", c: "Dzieci chowają skarby" }
+  ],
+  "chwalić": [
+    { w: "chwalę", c: "Chwalę kolegę za pomoc" },
+    { w: "chwalisz", c: "Ty chwalisz dobrą odpowiedź" },
+    { w: "chwali", c: "Pani chwali ucznia" },
+    { w: "chwalimy", c: "Chwalimy całą drużynę" },
+    { w: "chwalą", c: "Rodzice chwalą dzieci" }
+  ],
+  "pachnieć": [
+    { w: "pachnę", c: "Pachnę świeżym mydłem" },
+    { w: "pachniesz", c: "Ty pachniesz truskawkami" },
+    { w: "pachnie", c: "Kwiat pachnie pięknie" },
+    { w: "pachniemy", c: "Pachniemy po kąpieli" },
+    { w: "pachną", c: "Bułki pachną rano" }
+  ],
+  "hałas": [
+    { w: "hałasu", c: "Nie lubię dużego hałasu" },
+    { w: "hałasem", c: "Zmęczyłem się hałasem" },
+    { w: "hałasie", c: "Rozmawiamy o hałasie" },
+    { w: "hałasy", c: "Za oknem słychać hałasy" }
+  ],
+  "hełm": [
+    { w: "hełmu", c: "Strażak szuka hełmu" },
+    { w: "hełmem", c: "Strażak chroni głowę hełmem" },
+    { w: "hełmie", c: "Mówimy o czerwonym hełmie" },
+    { w: "hełmy", c: "Na półce leżą hełmy" }
+  ],
+  "helikopter": [
+    { w: "helikoptera", c: "Słyszę dźwięk helikoptera" },
+    { w: "helikopterem", c: "Lecimy helikopterem" },
+    { w: "helikopterze", c: "Opowiadam o helikopterze" },
+    { w: "helikoptery", c: "Nad miastem lecą helikoptery" }
+  ],
+  "hipopotam": [
+    { w: "hipopotama", c: "W zoo oglądam hipopotama" },
+    { w: "hipopotamem", c: "Zachwycam się hipopotamem" },
+    { w: "hipopotamie", c: "Czytam o hipopotamie" },
+    { w: "hipopotamy", c: "W wodzie stoją hipopotamy" }
+  ],
+  "ósemka": [
+    { w: "ósemki", c: "Brakuje ósemki w zeszycie" },
+    { w: "ósemką", c: "Rysuję pętlę ósemką" },
+    { w: "ósemkę", c: "Piszę ósemkę starannie" },
+    { w: "ósemki", c: "Na kartce są dwie ósemki" }
+  ],
+  "późny": [
+    { w: "późna", c: "To była późna kolacja" },
+    { w: "późne", c: "Późne godziny są na zegarze" },
+    { w: "późni", c: "Późni goście weszli cicho" },
+    { w: "późnego", c: "Nie lubię późnego powrotu" }
+  ],
+  "skóra": [
+    { w: "skóry", c: "Kolor skóry może być różny" },
+    { w: "skórą", c: "Zajmuję się suchą skórą" },
+    { w: "skórę", c: "Chronię skórę przed słońcem" }
+  ],
+  "córka": [
+    { w: "córki", c: "Mama szuka swojej córki" },
+    { w: "córką", c: "Tata idzie z córką" },
+    { w: "córkę", c: "Widzę córkę sąsiadów" },
+    { w: "córki", c: "W rodzinie są dwie córki" }
+  ],
+  "podróż": [
+    { w: "podróży", c: "Wróciliśmy z długiej podróży" },
+    { w: "podróżą", c: "Zachwycam się tą podróżą" },
+    { w: "podróż", c: "Planuję ciekawą podróż" },
+    { w: "podróże", c: "Lubimy dalekie podróże" }
+  ],
+  "ulubiony": [
+    { w: "ulubiona", c: "To moja ulubiona gra" },
+    { w: "ulubione", c: "To są moje ulubione książki" },
+    { w: "ulubieni", c: "Ulubieni bohaterowie wracają" },
+    { w: "ulubionego", c: "Szukam ulubionego kubka" }
+  ],
+  "kurz": [
+    { w: "kurzu", c: "Na półce leży dużo kurzu" },
+    { w: "kurzem", c: "Książka pokryła się kurzem" },
+    { w: "kurzu", c: "Mówimy o kurzu w pokoju" }
+  ],
+  "klucz": [
+    { w: "klucza", c: "Szukam klucza do drzwi" },
+    { w: "kluczem", c: "Otwieram drzwi kluczem" },
+    { w: "kluczu", c: "Mówimy o srebrnym kluczu" },
+    { w: "klucze", c: "Na haczyku wiszą klucze" }
+  ],
+  "ubranie": [
+    { w: "ubrania", c: "W szafie wiszą ubrania" },
+    { w: "ubraniem", c: "Nie brudź się czystym ubraniem" },
+    { w: "ubraniu", c: "Plama jest na ubraniu" }
+  ],
+  "wąż": [
+    { w: "węża", c: "Nie dotykaj węża" },
+    { w: "wężem", c: "Strażak leje wodę wężem" },
+    { w: "wężu", c: "Czytam książkę o wężu" },
+    { w: "węże", c: "W zoo mieszkają węże" }
+  ],
+  "pąk": [
+    { w: "pąka", c: "Dotykam małego pąka" },
+    { w: "pąkiem", c: "Kwiat zaczyna się pąkiem" },
+    { w: "pąku", c: "Mówimy o zielonym pąku" },
+    { w: "pąki", c: "Na gałęziach są pąki" }
+  ],
+  "wąski": [
+    { w: "wąska", c: "To jest wąska droga" },
+    { w: "wąskie", c: "Wąskie uliczki są w mieście" },
+    { w: "wąskim", c: "Idę wąskim przejściem" },
+    { w: "wąskiego", c: "Szukam wąskiego paska" }
+  ],
+  "oglądać": [
+    { w: "oglądam", c: "Oglądam ciekawy film" },
+    { w: "oglądasz", c: "Ty oglądasz bajkę" },
+    { w: "ogląda", c: "Ona ogląda obrazek" },
+    { w: "oglądamy", c: "Oglądamy książkę razem" },
+    { w: "oglądają", c: "Dzieci oglądają zdjęcia" }
+  ],
+  "ciągnąć": [
+    { w: "ciągnę", c: "Ciągnę sanki po śniegu" },
+    { w: "ciągniesz", c: "Ty ciągniesz wózek" },
+    { w: "ciągnie", c: "Koń ciągnie wóz" },
+    { w: "ciągniemy", c: "Ciągniemy linę razem" },
+    { w: "ciągną", c: "Dzieci ciągną sanki" }
+  ],
+  "pędzel": [
+    { w: "pędzla", c: "Nie mam czystego pędzla" },
+    { w: "pędzlem", c: "Maluję pędzlem" },
+    { w: "pędzlu", c: "Mówimy o grubym pędzlu" },
+    { w: "pędzle", c: "Na stole leżą pędzle" }
+  ],
+  "gęsty": [
+    { w: "gęsta", c: "Gęsta zupa stoi na stole" },
+    { w: "gęste", c: "Gęste krzaki rosną w ogrodzie" },
+    { w: "gęstym", c: "Mieszam łyżką w gęstym sosie" },
+    { w: "gęstego", c: "Nie lubię zbyt gęstego kisielu" }
+  ],
+  "piękny": [
+    { w: "piękna", c: "Piękna tęcza świeci na niebie" },
+    { w: "piękne", c: "Piękne kwiaty rosną w wazonie" },
+    { w: "piękni", c: "Piękni aktorzy stoją na scenie" },
+    { w: "pięknego", c: "Szukam pięknego kamienia" }
+  ],
+  "pędzić": [
+    { w: "pędzę", c: "Pędzę szybko do mety" },
+    { w: "pędzisz", c: "Ty pędzisz na rowerze" },
+    { w: "pędzi", c: "Samochód pędzi drogą" },
+    { w: "pędzimy", c: "Pędzimy razem na boisko" },
+    { w: "pędzą", c: "Konie pędzą po łące" }
+  ],
+  "męczyć": [
+    { w: "męczę", c: "Męczę się przy trudnym zadaniu" },
+    { w: "męczysz", c: "Ty męczysz się na treningu" },
+    { w: "męczy", c: "Długi marsz męczy dziecko" },
+    { w: "męczymy", c: "Męczymy się, ale próbujemy" },
+    { w: "męczą", c: "Ćwiczenia męczą nogi" }
+  ]
+};
+function getPolishInflectedQuestion(q, mode) {
+  if (!q || mode === 'crossword' || mode === 'speech' || mode === 'speechHard') return q;
+  const forms = POLISH_INFLECTIONS[(q.w || '').toLowerCase()];
+  if (!forms || !forms.length) return { ...q, baseW: q.w };
+
+  const answer = (q.a || '').toLowerCase();
+  const safeForms = forms.filter(f => (f.w || '').toLowerCase().includes(answer));
+  const options = [{ w: q.w, c: q.c }, ...safeForms];
+  const chosen = options[Math.floor(Math.random() * options.length)];
+  return { ...q, w: chosen.w, c: chosen.c || q.c, baseW: q.w };
+}
+
 // ===========================
 // STAN GRY
 // ===========================
@@ -1313,29 +2337,450 @@ function makeSubjectStats(src) {
   };
 }
 
+const GAME_SCHEMA_VERSION = 1;
+const GAME_VERSION = '2026-06-15-login-sync-v1';
+
+function defaultStatsObject() {
+  return {
+    totalPoints: 0,
+    bestStreak: 0,
+    gamesPlayed: 0,
+    polish: makeSubjectStats(),
+    math: makeSubjectStats(),
+    chapterGames: { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 },
+    modeGames: {},
+    mathRangeGames: { math_0_50: 0, math_50_100: 0, math_0_100: 0 },
+    mathModeGames: {},
+    mathTopicGames: {},
+    polishModeGames: {},
+    polishChapterModeGames: {}
+  };
+}
+
+function normalizeStats(src) {
+  const s = src || {};
+  const base = defaultStatsObject();
+  const basePolish = s.polish || { totalPoints: s.totalPoints || 0, bestStreak: s.bestStreak || 0, gamesPlayed: s.gamesPlayed || 0 };
+  const baseMath = s.math || { totalPoints: 0, bestStreak: 0, gamesPlayed: 0 };
+  return {
+    ...base,
+    ...s,
+    polish: makeSubjectStats(basePolish),
+    math: makeSubjectStats(baseMath),
+    chapterGames: { ...base.chapterGames, ...(s.chapterGames || {}) },
+    modeGames: { ...(s.modeGames || {}) },
+    mathRangeGames: { ...base.mathRangeGames, ...(s.mathRangeGames || {}) },
+    mathModeGames: { ...(s.mathModeGames || {}) },
+    mathTopicGames: { ...(s.mathTopicGames || {}) },
+    polishModeGames: { ...(s.polishModeGames || {}) },
+    polishChapterModeGames: { ...(s.polishChapterModeGames || {}) }
+  };
+}
+
+function mergeStatsForSync(a, b) {
+  const x = normalizeStats(a), y = normalizeStats(b);
+  const maxObj = (o1, o2) => {
+    const out = { ...(o1 || {}) };
+    Object.keys(o2 || {}).forEach(k => { out[k] = Math.max(out[k] || 0, o2[k] || 0); });
+    return out;
+  };
+  const merged = normalizeStats({
+    totalPoints: Math.max(x.totalPoints || 0, y.totalPoints || 0),
+    bestStreak: Math.max(x.bestStreak || 0, y.bestStreak || 0),
+    gamesPlayed: Math.max(x.gamesPlayed || 0, y.gamesPlayed || 0),
+    polish: {
+      totalPoints: Math.max((x.polish || {}).totalPoints || 0, (y.polish || {}).totalPoints || 0),
+      bestStreak: Math.max((x.polish || {}).bestStreak || 0, (y.polish || {}).bestStreak || 0),
+      gamesPlayed: Math.max((x.polish || {}).gamesPlayed || 0, (y.polish || {}).gamesPlayed || 0)
+    },
+    math: {
+      totalPoints: Math.max((x.math || {}).totalPoints || 0, (y.math || {}).totalPoints || 0),
+      bestStreak: Math.max((x.math || {}).bestStreak || 0, (y.math || {}).bestStreak || 0),
+      gamesPlayed: Math.max((x.math || {}).gamesPlayed || 0, (y.math || {}).gamesPlayed || 0)
+    },
+    chapterGames: maxObj(x.chapterGames, y.chapterGames),
+    modeGames: maxObj(x.modeGames, y.modeGames),
+    mathRangeGames: maxObj(x.mathRangeGames, y.mathRangeGames),
+    mathModeGames: maxObj(x.mathModeGames, y.mathModeGames),
+    mathTopicGames: maxObj(x.mathTopicGames, y.mathTopicGames),
+    polishModeGames: maxObj(x.polishModeGames, y.polishModeGames),
+    polishChapterModeGames: maxObj(x.polishChapterModeGames, y.polishChapterModeGames)
+  });
+  return merged;
+}
+
+function currentCloudNickKey() { try { return JSON.parse(localStorage.getItem('mistrzCloudSession') || '{}').nickKey || ''; } catch { return ''; } }
+function currentStatsStorageKey() {
+  const mode = localStorage.getItem('mistrzStorageMode') || 'local';
+  const nickKey = currentCloudNickKey();
+  return (mode === 'cloud' && nickKey) ? ('mistrzCloudBackup_' + nickKey) : 'mistrzOrtografii';
+}
+function currentNameStorageKey() {
+  const mode = localStorage.getItem('mistrzStorageMode') || 'local';
+  const nickKey = currentCloudNickKey();
+  return (mode === 'cloud' && nickKey) ? ('mistrzCloudName_' + nickKey) : 'mistrzOrtografiiName';
+}
+
 function loadStats() {
+  try { return normalizeStats(JSON.parse(localStorage.getItem(currentStatsStorageKey()) || '{}')); }
+  catch (e) { return defaultStatsObject(); }
+}
+function saveStats() {
+  try { localStorage.setItem(currentStatsStorageKey(), JSON.stringify(normalizeStats(stats))); } catch {}
+  if (window.GameStorage) window.GameStorage.queueSave();
+}
+function loadPlayerName() { try { return localStorage.getItem(currentNameStorageKey()) || ''; } catch { return ''; } }
+function savePlayerNameToStorage(name) {
+  try { localStorage.setItem(currentNameStorageKey(), name); } catch {}
+  if (window.GameStorage) window.GameStorage.queueSave();
+}
+
+
+// ===========================
+// LOGOWANIE, FIREBASE, OFFLINE SYNC
+// ===========================
+let gameStorageMode = localStorage.getItem('mistrzStorageMode') || 'unset';
+let cloudSession = (() => { try { return JSON.parse(localStorage.getItem('mistrzCloudSession') || '{}'); } catch { return {}; } })();
+let syncInProgress = false;
+let syncTimer = null;
+
+function setAuthMessage(id, msg) { const el = document.getElementById(id); if (el) el.textContent = msg || ''; }
+function setSyncStatus(msg, forceShow = false) {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('show', !!msg && (forceShow || gameStorageMode === 'cloud'));
+}
+function normalizeNick(raw) {
+  return (raw || '').trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9ąćęłńóśżź_-]/gi, '').slice(0, 24);
+}
+function isBadNick(nick) {
+  const n = (nick || '').toLowerCase();
+  const blocked = ['dupa','kupa','kurwa','chuj','pizda','jeb','fuck','shit','admin','firebase'];
+  return blocked.some(w => n.includes(w));
+}
+async function sha256(text) {
+  const data = new TextEncoder().encode(text);
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function getFirebaseGame() {
+  if (window.firebaseGame) return window.firebaseGame;
+  await new Promise(resolve => window.addEventListener('firebaseGameReady', resolve, { once: true }));
+  return window.firebaseGame;
+}
+async function ensureFirebaseAuth() {
+  const fb = await getFirebaseGame();
+  if (!fb.auth.currentUser) await fb.signInAnonymously(fb.auth);
+  return fb;
+}
+function playerDocRef(fb, nickKey) { return fb.doc(fb.db, 'players', nickKey); }
+function cloudPayload() {
+  return {
+    schemaVersion: GAME_SCHEMA_VERSION,
+    gameVersion: GAME_VERSION,
+    playerName: playerName || cloudSession.nick || 'Mistrzu',
+    nick: cloudSession.nick || playerName || '',
+    nickKey: cloudSession.nickKey || '',
+    stats: normalizeStats(stats),
+    pendingSync: false,
+    updatedAt: Date.now()
+  };
+}
+function saveCloudSession(session) {
+  cloudSession = session || {};
+  localStorage.setItem('mistrzCloudSession', JSON.stringify(cloudSession));
+}
+
+function loadLegacyLocalStats() {
+  try { return normalizeStats(JSON.parse(localStorage.getItem('mistrzOrtografii') || '{}')); }
+  catch { return defaultStatsObject(); }
+}
+function loadLegacyLocalName() {
+  try { return localStorage.getItem('mistrzOrtografiiName') || ''; }
+  catch { return ''; }
+}
+function hasMeaningfulProgress(s) {
+  const n = normalizeStats(s);
+  if ((n.totalPoints || 0) > 0 || (n.gamesPlayed || 0) > 0 || (n.bestStreak || 0) > 0) return true;
+  if ((n.polish || {}).gamesPlayed > 0 || (n.math || {}).gamesPlayed > 0) return true;
+  const bags = [n.chapterGames, n.modeGames, n.mathRangeGames, n.mathModeGames, n.mathTopicGames, n.polishModeGames, n.polishChapterModeGames];
+  return bags.some(obj => Object.values(obj || {}).some(v => Number(v || 0) > 0));
+}
+function enterGameAfterStorageReady() {
+  updateHomeStats();
+  updateChapterProgress();
+  renderTrophies();
+  if (playerName) showScreen('subjectSelect');
+  else showScreen('welcome');
+}
+function startLocalMode() {
+  gameStorageMode = 'local';
+  localStorage.setItem('mistrzStorageMode', 'local');
+  stats = normalizeStats(JSON.parse(localStorage.getItem('mistrzOrtografii') || '{}'));
+  playerName = localStorage.getItem('mistrzOrtografiiName') || '';
+  setSyncStatus('');
+  enterGameAfterStorageReady();
+}
+function showLoginScreen() { setAuthMessage('loginMessage', ''); showScreen('loginScreen'); setTimeout(() => document.getElementById('loginNick')?.focus(), 80); }
+function showRegisterScreen() { setAuthMessage('registerMessage', ''); showScreen('registerScreen'); setTimeout(() => document.getElementById('registerNick')?.focus(), 80); }
+function suggestNick() {
+  const a = ['Rakietowy','Wesoła','Sprytny','Kosmiczna','Dzielny','Szybka','Mądry','Tajemnicza','Złoty','Leśna'];
+  const b = ['Lis','Sowa','Jeż','Tygrys','Panda','Ryś','Żółw','Smok','Wilk','Orzeł'];
+  const nick = a[Math.floor(Math.random()*a.length)] + b[Math.floor(Math.random()*b.length)] + Math.floor(10 + Math.random()*90);
+  const input = document.getElementById('registerNick'); if (input) input.value = nick;
+}
+async function registerPlayer() {
   try {
-    const s = JSON.parse(localStorage.getItem('mistrzOrtografii') || '{}');
-    const basePolish = s.polish || { totalPoints: s.totalPoints || 0, bestStreak: s.bestStreak || 0, gamesPlayed: s.gamesPlayed || 0 };
-    const baseMath = s.math || { totalPoints: 0, bestStreak: 0, gamesPlayed: 0 };
-    return {
-      totalPoints: s.totalPoints || ((basePolish.totalPoints || 0) + (baseMath.totalPoints || 0)),
-      bestStreak: s.bestStreak || Math.max(basePolish.bestStreak || 0, baseMath.bestStreak || 0),
-      gamesPlayed: s.gamesPlayed || ((basePolish.gamesPlayed || 0) + (baseMath.gamesPlayed || 0)),
-      polish: makeSubjectStats(basePolish),
-      math: makeSubjectStats(baseMath),
-      chapterGames: s.chapterGames || { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 },
-      modeGames: s.modeGames || {},
-      mathRangeGames: s.mathRangeGames || { math_0_50: 0, math_50_100: 0, math_0_100: 0 },
-      mathModeGames: s.mathModeGames || {}
-    };
+    setAuthMessage('registerMessage', 'Sprawdzam konto...');
+    const nick = (document.getElementById('registerNick')?.value || '').trim();
+    const pin = document.getElementById('registerPin')?.value || '';
+    const pin2 = document.getElementById('registerPin2')?.value || '';
+    const nickKey = normalizeNick(nick);
+    if (nickKey.length < 3) return setAuthMessage('registerMessage', 'Nick musi mieć co najmniej 3 znaki.');
+    if (nick.includes(' ') || nick.split(/\s+/).length > 1) return setAuthMessage('registerMessage', 'Nie wpisuj imienia i nazwiska. Użyj jednego pseudonimu.');
+    if (isBadNick(nickKey)) return setAuthMessage('registerMessage', 'Ten nick nie przejdzie. Wybierz coś milszego.');
+    if (!/^\d{4,12}$/.test(pin)) return setAuthMessage('registerMessage', 'PIN powinien mieć od 4 do 12 cyfr.');
+    if (pin !== pin2) return setAuthMessage('registerMessage', 'PIN-y nie są takie same.');
+    const fb = await ensureFirebaseAuth();
+    const ref = playerDocRef(fb, nickKey);
+    const existing = await fb.getDoc(ref);
+    if (existing.exists()) return setAuthMessage('registerMessage', 'Ten nick jest już zajęty. Wylosuj albo wpisz inny.');
+    const pinHash = await sha256(nickKey + ':' + pin);
+    const legacyStats = loadLegacyLocalStats();
+    const freshStats = hasMeaningfulProgress(legacyStats) ? mergeStatsForSync(defaultStatsObject(), legacyStats) : defaultStatsObject();
+    const legacyName = loadLegacyLocalName();
+    await fb.setDoc(ref, {
+      schemaVersion: GAME_SCHEMA_VERSION,
+      gameVersion: GAME_VERSION,
+      nick,
+      nickKey,
+      pinHash,
+      ownerUid: fb.auth.currentUser.uid,
+      playerName: legacyName || nick,
+      stats: freshStats,
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    });
+    gameStorageMode = 'cloud';
+    localStorage.setItem('mistrzStorageMode', 'cloud');
+    saveCloudSession({ nick, nickKey });
+    stats = freshStats;
+    playerName = legacyName || nick;
+    savePlayerNameToStorage(playerName);
+    localStorage.setItem(currentStatsStorageKey(), JSON.stringify(stats));
+    setAuthMessage('registerMessage', 'Konto gotowe!');
+    setSyncStatus('☁️ Zalogowano i zapisano w chmurze', true);
+    enterGameAfterStorageReady();
   } catch (e) {
-    return { totalPoints: 0, bestStreak: 0, gamesPlayed: 0, polish: makeSubjectStats(), math: makeSubjectStats(), chapterGames: { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 }, modeGames: {}, mathRangeGames: { math_0_50: 0, math_50_100: 0, math_0_100: 0 }, mathModeGames: {} };
+    console.error(e);
+    setAuthMessage('registerMessage', 'Nie udało się zarejestrować. Sprawdź internet i ustawienia Firebase.');
   }
 }
-function saveStats() { try { localStorage.setItem('mistrzOrtografii', JSON.stringify(stats)); } catch {} }
-function loadPlayerName() { try { return localStorage.getItem('mistrzOrtografiiName') || ''; } catch { return ''; } }
-function savePlayerNameToStorage(name) { try { localStorage.setItem('mistrzOrtografiiName', name); } catch {} }
+async function loginPlayer() {
+  try {
+    setAuthMessage('loginMessage', 'Loguję...');
+    const nick = (document.getElementById('loginNick')?.value || '').trim();
+    const pin = document.getElementById('loginPin')?.value || '';
+    const nickKey = normalizeNick(nick);
+    if (nickKey.length < 3 || !pin) return setAuthMessage('loginMessage', 'Wpisz nick i PIN.');
+    const fb = await ensureFirebaseAuth();
+    const ref = playerDocRef(fb, nickKey);
+    const snap = await fb.getDoc(ref);
+    if (!snap.exists()) return setAuthMessage('loginMessage', 'Nie ma takiego konta.');
+    const data = snap.data() || {};
+    const pinHash = await sha256(nickKey + ':' + pin);
+    if (pinHash !== data.pinHash) return setAuthMessage('loginMessage', 'Niepoprawny PIN.');
+    const legacyStats = loadLegacyLocalStats();
+    const legacyName = loadLegacyLocalName();
+    gameStorageMode = 'cloud';
+    localStorage.setItem('mistrzStorageMode', 'cloud');
+    saveCloudSession({ nick: data.nick || nick, nickKey });
+    const cloudBackup = (() => { try { return JSON.parse(localStorage.getItem(currentStatsStorageKey()) || '{}'); } catch { return {}; } })();
+    const pending = localStorage.getItem('mistrzPendingSync_' + nickKey) === '1';
+    let mergedLoginStats = normalizeStats(data.stats);
+    if (pending) mergedLoginStats = mergeStatsForSync(mergedLoginStats, cloudBackup);
+    if (hasMeaningfulProgress(legacyStats)) mergedLoginStats = mergeStatsForSync(mergedLoginStats, legacyStats);
+    stats = mergedLoginStats;
+    playerName = data.playerName || legacyName || data.nick || nick;
+    savePlayerNameToStorage(playerName);
+    localStorage.setItem(currentStatsStorageKey(), JSON.stringify(stats));
+    setAuthMessage('loginMessage', 'Zalogowano!');
+    setSyncStatus(navigator.onLine ? '☁️ Zalogowano. Postępy są w chmurze.' : '📴 Zalogowano z lokalnej kopii. Brak internetu.', true);
+    if ((pending || hasMeaningfulProgress(legacyStats)) && navigator.onLine) queueCloudSaveNow();
+    enterGameAfterStorageReady();
+  } catch (e) {
+    console.error(e);
+    setAuthMessage('loginMessage', 'Nie udało się zalogować. Sprawdź internet i reguły Firestore.');
+  }
+}
+function logoutPlayer() {
+  gameStorageMode = 'unset';
+  localStorage.setItem('mistrzStorageMode', 'unset');
+  setSyncStatus('');
+  showScreen('accessGate');
+}
+
+function showAdminScreen() {
+  setAuthMessage('adminMessage', '');
+  const uidEl = document.getElementById('adminUidInfo');
+  if (uidEl) uidEl.textContent = '';
+  const listEl = document.getElementById('adminPlayersList');
+  if (listEl) listEl.innerHTML = '';
+  showScreen('adminScreen');
+}
+
+function adminPlayerMeta(data) {
+  const s = normalizeStats((data || {}).stats || {});
+  const updated = data && data.updatedAt ? new Date(data.updatedAt).toLocaleString('pl-PL') : 'brak daty';
+  return 'Rund: ' + (s.gamesPlayed || 0) + ' · Punkty: ' + (s.totalPoints || 0) + ' · Ostatnia zmiana: ' + updated;
+}
+
+async function adminGoogleLogin() {
+  try {
+    setAuthMessage('adminMessage', 'Loguję administratora...');
+    const fb = await getFirebaseGame();
+    const provider = new fb.GoogleAuthProvider();
+    await fb.signInWithPopup(fb.auth, provider);
+    const uid = fb.auth.currentUser ? fb.auth.currentUser.uid : '';
+    const email = fb.auth.currentUser ? (fb.auth.currentUser.email || '') : '';
+    const uidEl = document.getElementById('adminUidInfo');
+    if (uidEl) uidEl.textContent = 'UID administratora: ' + uid + (email ? ' · ' + email : '');
+    setAuthMessage('adminMessage', 'Zalogowano. Jeśli lista się nie ładuje, dodaj ten UID w Firestore: admins/' + uid);
+    await loadAdminPlayers();
+  } catch (e) {
+    console.error(e);
+    setAuthMessage('adminMessage', 'Nie udało się zalogować administracyjnie. Sprawdź Google Sign-in i autoryzowaną domenę.');
+  }
+}
+
+async function adminLogout() {
+  try {
+    const fb = await getFirebaseGame();
+    await fb.signOut(fb.auth);
+    setAuthMessage('adminMessage', 'Administrator wylogowany.');
+    const uidEl = document.getElementById('adminUidInfo');
+    if (uidEl) uidEl.textContent = '';
+    const listEl = document.getElementById('adminPlayersList');
+    if (listEl) listEl.innerHTML = '';
+  } catch (e) {
+    console.error(e);
+    setAuthMessage('adminMessage', 'Nie udało się wylogować administratora.');
+  }
+}
+
+async function loadAdminPlayers() {
+  try {
+    const fb = await getFirebaseGame();
+    if (!fb.auth.currentUser || !fb.auth.currentUser.email) {
+      return setAuthMessage('adminMessage', 'Najpierw zaloguj się jako administrator Google.');
+    }
+    setAuthMessage('adminMessage', 'Ładuję listę kont...');
+    const snap = await fb.getDocs(fb.collection(fb.db, 'players'));
+    const players = [];
+    snap.forEach(d => players.push({ id: d.id, data: d.data() || {} }));
+    players.sort((a, b) => (a.data.nick || a.id).localeCompare(b.data.nick || b.id, 'pl'));
+    const listEl = document.getElementById('adminPlayersList');
+    if (!listEl) return;
+    if (!players.length) {
+      listEl.innerHTML = '<div class="auth-note">Brak kont graczy.</div>';
+    } else {
+      listEl.innerHTML = players.map(p => {
+        const safeNick = escapeHtml(p.data.nick || p.id);
+        const safeId = escapeHtml(p.id);
+        const safeMeta = escapeHtml(adminPlayerMeta(p.data));
+        return '<div class="admin-player-card">' +
+          '<div class="admin-player-top"><div class="admin-player-name">' + safeNick + '</div><div class="admin-player-meta">' + safeId + '</div></div>' +
+          '<div class="admin-player-meta">' + safeMeta + '</div>' +
+          '<div class="admin-actions">' +
+            '<button class="admin-mini-btn" onclick="adminResetPin(\'' + safeId + '\', \'' + safeNick + '\')">Reset PIN</button>' +
+            '<button class="admin-mini-btn danger" onclick="adminDeletePlayer(\'' + safeId + '\', \'' + safeNick + '\')">Usuń konto</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    setAuthMessage('adminMessage', 'Załadowano konta: ' + players.length);
+  } catch (e) {
+    console.error(e);
+    const uid = window.firebaseGame && window.firebaseGame.auth.currentUser ? window.firebaseGame.auth.currentUser.uid : '';
+    setAuthMessage('adminMessage', 'Brak dostępu do listy. Dodaj UID administratora w Firestore: admins/' + uid + ' i opublikuj reguły.');
+  }
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>'"]/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;' }[ch]));
+}
+
+async function adminResetPin(nickKey, nick) {
+  try {
+    const newPin = prompt('Nowy PIN dla konta „' + nick + '”. Wpisz od 4 do 12 cyfr:');
+    if (newPin === null) return;
+    if (!/^\d{4,12}$/.test(newPin)) return setAuthMessage('adminMessage', 'PIN musi mieć od 4 do 12 cyfr.');
+    const fb = await getFirebaseGame();
+    const pinHash = await sha256(nickKey + ':' + newPin);
+    await fb.updateDoc(playerDocRef(fb, nickKey), { pinHash, updatedAt: Date.now(), adminUpdatedAt: Date.now() });
+    setAuthMessage('adminMessage', 'PIN zresetowany dla „' + nick + '”. Przekaż nowy PIN rodzicowi/graczowi.');
+    await loadAdminPlayers();
+  } catch (e) {
+    console.error(e);
+    setAuthMessage('adminMessage', 'Nie udało się zresetować PIN-u. Sprawdź uprawnienia administratora.');
+  }
+}
+
+async function adminDeletePlayer(nickKey, nick) {
+  try {
+    const ok = confirm('Na pewno usunąć konto „' + nick + '”? Tego nie da się cofnąć.');
+    if (!ok) return;
+    const fb = await getFirebaseGame();
+    await fb.deleteDoc(playerDocRef(fb, nickKey));
+    setAuthMessage('adminMessage', 'Usunięto konto „' + nick + '”.');
+    await loadAdminPlayers();
+  } catch (e) {
+    console.error(e);
+    setAuthMessage('adminMessage', 'Nie udało się usunąć konta. Sprawdź uprawnienia administratora.');
+  }
+}
+
+async function queueCloudSaveNow() {
+  if (gameStorageMode !== 'cloud' || !cloudSession.nickKey || syncInProgress) return;
+  if (!navigator.onLine) {
+    localStorage.setItem('mistrzPendingSync_' + cloudSession.nickKey, '1');
+    setSyncStatus('📴 Brak internetu — zapisuję lokalnie');
+    return;
+  }
+  try {
+    syncInProgress = true;
+    setSyncStatus('🔄 Synchronizuję postępy...');
+    const fb = await ensureFirebaseAuth();
+    const ref = playerDocRef(fb, cloudSession.nickKey);
+    const snap = await fb.getDoc(ref);
+    let mergedStats = normalizeStats(stats);
+    if (snap.exists()) mergedStats = mergeStatsForSync((snap.data() || {}).stats, stats);
+    stats = mergedStats;
+    localStorage.setItem(currentStatsStorageKey(), JSON.stringify(stats));
+    await fb.updateDoc(ref, { ...cloudPayload(), stats, updatedAt: Date.now() });
+    localStorage.removeItem('mistrzPendingSync_' + cloudSession.nickKey);
+    setSyncStatus('✅ Postępy zsynchronizowane');
+  } catch (e) {
+    console.warn('Sync failed', e);
+    localStorage.setItem('mistrzPendingSync_' + cloudSession.nickKey, '1');
+    setSyncStatus('📴 Nie udało się wysłać do chmury — zapis lokalny');
+  } finally {
+    syncInProgress = false;
+  }
+}
+window.GameStorage = {
+  queueSave() {
+    if (gameStorageMode !== 'cloud' || !cloudSession.nickKey) return;
+    try { localStorage.setItem(currentStatsStorageKey(), JSON.stringify(normalizeStats(stats))); } catch {}
+    localStorage.setItem('mistrzPendingSync_' + cloudSession.nickKey, '1');
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(queueCloudSaveNow, 700);
+  },
+  syncNow: queueCloudSaveNow
+};
+window.addEventListener('online', () => { if (gameStorageMode === 'cloud') queueCloudSaveNow(); });
+window.addEventListener('offline', () => { if (gameStorageMode === 'cloud') setSyncStatus('📴 Brak internetu — zapisuję lokalnie'); });
 
 // ===========================
 // IMIĘ I MENU
@@ -1382,11 +2827,14 @@ function updateChapterProgress() {
     const mg = stats.modeGames || {};
     speechEl.textContent = 'Łatwy: ' + (mg.speech || 0) + ' · Trudny: ' + (mg.speechHard || 0);
   }
-  const mathRanges = stats.mathRangeGames || {};
-  for (const r of Object.keys(MATH_RANGES)) {
-    const el = document.getElementById('progress-' + r);
-    if (el) el.textContent = 'Rund: ' + (mathRanges[r] || 0);
+  const mt = stats.mathTopicGames || {};
+  for (const topic of Object.keys(MATH_TOPICS || {})) {
+    const el = document.getElementById('progress-topic-' + topic);
+    if (el) el.textContent = 'Rund: ' + getMathTopicGamesCount(topic);
   }
+  if (state && state.mathTopic && state.mathTopic !== 'time') renderMathRangesForTopic();
+  const mmg = stats.mathModeGames || {};
+  ['clockEasy','clockMinutes','clockSet','clockDigital','calendar','mixed'].forEach(v => { const el = document.getElementById('progress-time-' + v); if (el) el.textContent = 'Rund: ' + (mmg['time_' + v] || 0); });
 }
 
 let resetScope = 'all';
@@ -1401,7 +2849,10 @@ function emptyStats() {
     chapterGames: { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 },
     modeGames: {},
     mathRangeGames: { math_0_50: 0, math_50_100: 0, math_0_100: 0 },
-    mathModeGames: {}
+    mathModeGames: {},
+    mathTopicGames: {},
+    polishModeGames: {},
+    polishChapterModeGames: {}
   };
 }
 
@@ -1431,6 +2882,8 @@ function doReset() {
     stats.polish = makeSubjectStats();
     stats.chapterGames = { rz_z: 0, ch_h: 0, u_o: 0, a_e: 0 };
     stats.modeGames = {};
+    stats.polishModeGames = {};
+    stats.polishChapterModeGames = {};
     recalcGlobalStats();
     saveStats();
     closeModal();
@@ -1445,6 +2898,7 @@ function doReset() {
     stats.math = makeSubjectStats();
     stats.mathRangeGames = { math_0_50: 0, math_50_100: 0, math_0_100: 0 };
     stats.mathModeGames = {};
+    stats.mathTopicGames = {};
     recalcGlobalStats();
     saveStats();
     closeModal();
@@ -1467,6 +2921,15 @@ function doReset() {
 // ===========================
 // TROFEA
 // ===========================
+const POLISH_TROPHY_MODES = [
+  { mode: 'fill', icon: '✏️', name: 'Uzupełnianie', desc: 'Ukończ 3 rundy w trybie „Uzupełnij literę”.' },
+  { mode: 'hardfill', icon: '🧠', name: 'Tryb trudny', desc: 'Ukończ 3 rundy w trudnym uzupełnianiu.' },
+  { mode: 'choose', icon: '🎯', name: 'Celna pisownia', desc: 'Ukończ 3 rundy w wyborze poprawnej pisowni.' },
+  { mode: 'crossword', icon: '🔤', name: 'Krzyżówkowicz', desc: 'Ukończ 3 rundy w krzyżówkach.' },
+  { mode: 'speech', icon: '🧩', name: 'Części mowy — łatwy', desc: 'Ukończ 3 rundy w łatwiejszych częściach mowy.' },
+  { mode: 'speechHard', icon: '🎲', name: 'Części mowy — trudny', desc: 'Ukończ 3 rundy w trudniejszych częściach mowy.' }
+];
+
 const POLISH_TROPHIES = [
   { id: 'first', icon: '🌟', name: 'Pierwsza gra', desc: 'Ukończ pierwszą rundę z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 1 },
   { id: 'round5', icon: '🥉', name: '5 rund', desc: 'Rozegraj łącznie 5 rund z polskiego.', check: () => (stats.polish || {}).gamesPlayed >= 5 },
@@ -1481,46 +2944,63 @@ const POLISH_TROPHIES = [
   { id: 'chh', icon: '🏠', name: 'Mistrz CH-H', desc: 'Ukończ 3 rundy w rozdziale CH i H.', check: () => (stats.chapterGames.ch_h || 0) >= 3 },
   { id: 'uo', icon: '⛰️', name: 'Mistrz U-Ó', desc: 'Ukończ 3 rundy w rozdziale U i Ó.', check: () => (stats.chapterGames.u_o || 0) >= 3 },
   { id: 'ae', icon: '⭐', name: 'Mistrz ą-ę', desc: 'Ukończ 3 rundy w rozdziale ą i ę.', check: () => (stats.chapterGames.a_e || 0) >= 3 },
-  { id: 'speech1', icon: '🧩', name: 'Gramatyczny start', desc: 'Ukończ rundę w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 1 },
-  { id: 'speech3', icon: '📚', name: 'Znawca części mowy', desc: 'Ukończ 3 rundy w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 3 },
-  { id: 'speech10', icon: '🧠', name: 'Profesor słówek', desc: 'Ukończ 10 rund w częściach mowy.', check: () => (((stats.modeGames || {}).speech || 0) + ((stats.modeGames || {}).speechHard || 0)) >= 10 },
-  { id: 'speechHard3', icon: '🎲', name: 'Tasowacz pojęć', desc: 'Ukończ 3 rundy w trudniejszych częściach mowy.', check: () => ((stats.modeGames || {}).speechHard || 0) >= 3 },
+  ...POLISH_TROPHY_MODES.map(t => ({ id: 'polishMode_' + t.mode, icon: t.icon, name: t.name, desc: t.desc, check: () => getPolishModeGamesCount(t.mode) >= 3 })),
+  { id: 'speech1', icon: '🧩', name: 'Gramatyczny start', desc: 'Ukończ rundę w częściach mowy.', check: () => getPolishModeGamesCount('speech') + getPolishModeGamesCount('speechHard') >= 1 },
+  { id: 'speech10', icon: '🧠', name: 'Profesor słówek', desc: 'Ukończ 10 rund w częściach mowy.', check: () => getPolishModeGamesCount('speech') + getPolishModeGamesCount('speechHard') >= 10 },
   { id: 'points500', icon: '💎', name: '500 punktów', desc: 'Zdobądź łącznie 500 punktów w polskim.', check: () => (stats.polish || {}).totalPoints >= 500 },
-  { id: 'master', icon: '🏆', name: 'Mistrz Ortografii', desc: 'Ukończ po 3 rundy w każdym rozdziale i zdobądź 500 punktów z polskiego.', check: () => Object.values(stats.chapterGames || {}).every(v => v >= 3) && (stats.polish || {}).totalPoints >= 500 }
+  { id: 'polishAllModes', icon: '🎮', name: 'Znawca trybów', desc: 'Ukończ po 3 rundy w każdym trybie polskiego.', check: () => ['fill','hardfill','choose','crossword','speech','speechHard'].every(m => getPolishModeGamesCount(m) >= 3) },
+  { id: 'master', icon: '🏆', name: 'Mistrz Ortografii', desc: 'Ukończ po 3 rundy w każdym rozdziale i zdobądź 500 punktów z polskiego.', check: () => ['rz_z','ch_h','u_o','a_e'].every(ch => (stats.chapterGames || {})[ch] >= 3) && (stats.polish || {}).totalPoints >= 500 }
+];
+
+const MATH_TROPHY_TOPICS = [
+  { topic: 'multiplication', icon: '✖️', name: 'Mnożenie' },
+  { topic: 'division', icon: '➗', name: 'Dzielenie' },
+  { topic: 'addition', icon: '➕', name: 'Dodawanie' },
+  { topic: 'subtraction', icon: '➖', name: 'Odejmowanie' }
+];
+const MATH_TROPHY_RANGES = [
+  { range: '0_50', icon: '🟢', name: '0–50' },
+  { range: '50_100', icon: '🟠', name: '50–100' },
+  { range: '0_100', icon: '🔵', name: '0–100' }
+];
+const MATH_TROPHY_MODES = [
+  { mode: 'easy', icon: '🌱', name: 'Spokojny start' },
+  { mode: 'normal', icon: '⚡', name: 'Normalny trening' },
+  { mode: 'hard', icon: '🔥', name: 'Wyzwanie mistrza' },
+  { mode: 'sheet', icon: '📝', name: 'Sprawdzian na czas' },
+  { mode: 'type', icon: '⌨️', name: 'Wpisywanie' },
+  { mode: 'survival', icon: '💎', name: 'Przetrwanie' }
+];
+const TIME_TROPHY_VARIANTS = [
+  { variant: 'clockEasy', icon: '⏰', name: 'Zegarmistrz startowy' },
+  { variant: 'clockMinutes', icon: '🕰️', name: 'Minuty i kwadranse' },
+  { variant: 'clockSet', icon: '🛠️', name: 'Władca wskazówek' },
+  { variant: 'clockDigital', icon: '📟', name: 'Cyfrowy kontra tarcza' },
+  { variant: 'calendar', icon: '📅', name: 'Kalendarz startowy' },
+  { variant: 'mixed', icon: '🌟', name: 'Miks czasu' }
 ];
 
 const MATH_TROPHIES = [
   { id: 'mathFirst', icon: '🌟', name: 'Pierwsza gra', desc: 'Ukończ pierwszą rundę z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 1 },
   { id: 'mathStreak5', icon: '🔥', name: 'Seria 5', desc: 'Odpowiedz poprawnie 5 razy z rzędu w matematyce.', check: () => (stats.math || {}).bestStreak >= 5 },
   { id: 'mathStreak10', icon: '⚡', name: 'Seria 10', desc: 'Odpowiedz poprawnie 10 razy z rzędu w matematyce.', check: () => (stats.math || {}).bestStreak >= 10 },
+  { id: 'mathStreak20', icon: '🏆', name: 'Seria 20', desc: 'Uzyskaj serię 20 poprawnych odpowiedzi w matematyce.', check: () => (stats.math || {}).bestStreak >= 20 },
   { id: 'mathPoints100', icon: '💯', name: '100 punktów', desc: 'Zdobądź łącznie 100 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 100 },
   { id: 'mathPoints500', icon: '💎', name: '500 punktów', desc: 'Zdobądź łącznie 500 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 500 },
   { id: 'mathPoints1000', icon: '👑', name: '1000 punktów', desc: 'Zdobądź łącznie 1000 punktów w matematyce.', check: () => (stats.math || {}).totalPoints >= 1000 },
   { id: 'mathGames10', icon: '🎮', name: '10 rund', desc: 'Rozegraj łącznie 10 rund z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 10 },
   { id: 'mathGames25', icon: '🏅', name: '25 rund', desc: 'Rozegraj łącznie 25 rund z matematyki.', check: () => (stats.math || {}).gamesPlayed >= 25 },
-  { id: 'mathMasterOld', icon: '🏆', name: 'Mistrz', desc: 'Uzyskaj serię 20 poprawnych odpowiedzi w matematyce.', check: () => (stats.math || {}).bestStreak >= 20 },
 
-  { id: 'mathEasy3', icon: '🌱', name: 'Spokojny start', desc: 'Ukończ 3 rundy w trybie „Spokojny start”.', check: () => ((stats.mathModeGames || {}).easy || 0) >= 3 },
-  { id: 'mathNormal3', icon: '⚡', name: 'Normalny trening', desc: 'Ukończ 3 rundy w trybie „Normalny trening”.', check: () => ((stats.mathModeGames || {}).normal || 0) >= 3 },
-  { id: 'mathHard3', icon: '🔥', name: 'Wyzwanie mistrza', desc: 'Ukończ 3 rundy w trybie „Wyzwanie mistrza”.', check: () => ((stats.mathModeGames || {}).hard || 0) >= 3 },
-  { id: 'mathSheet3', icon: '📝', name: 'Sprawdzianowiec', desc: 'Ukończ 3 rundy w trybie „Sprawdzian na czas”.', check: () => ((stats.mathModeGames || {}).sheet || 0) >= 3 },
-  { id: 'mathType3', icon: '⌨️', name: 'Klawiaturowiec', desc: 'Ukończ 3 rundy w trybie „Wpisywanie”.', check: () => ((stats.mathModeGames || {}).type || 0) >= 3 },
-  { id: 'mathSurvival3', icon: '💎', name: 'Ocalały', desc: 'Zagraj 3 razy w trybie „Przetrwanie”.', check: () => ((stats.mathModeGames || {}).survival || 0) >= 3 },
+  ...MATH_TROPHY_TOPICS.map(t => ({ id: 'mathTopic_' + t.topic, icon: t.icon, name: 'Mistrz: ' + t.name, desc: 'Ukończ 3 rundy w temacie „' + t.name + '”.', check: () => getMathTopicGamesCount(t.topic) >= 3 })),
+  ...MATH_TROPHY_TOPICS.flatMap(t => MATH_TROPHY_RANGES.map(r => ({ id: 'mathRange_' + t.topic + '_' + r.range, icon: r.icon, name: t.name + ' ' + r.name, desc: 'Ukończ 3 rundy: ' + t.name.toLowerCase() + ' w zakresie ' + r.name + '.', check: () => getMathRangeGamesCount(t.topic, r.range) >= 3 }))),
+  ...MATH_TROPHY_TOPICS.flatMap(t => MATH_TROPHY_MODES.map(m => ({ id: 'mathMode_' + t.topic + '_' + m.mode, icon: m.icon, name: t.name + ': ' + m.name, desc: 'Ukończ 3 rundy w trybie „' + m.name + '” w temacie „' + t.name + '”.', check: () => getMathModeGamesCount(t.topic, m.mode) >= 3 }))),
+  ...TIME_TROPHY_VARIANTS.map(v => ({ id: 'timeVariant_' + v.variant, icon: v.icon, name: v.name, desc: 'Ukończ 3 rundy w wariancie „' + v.name + '”.', check: () => getTimeVariantGamesCount(v.variant) >= 3 })),
 
-  { id: 'math0050Start', icon: '🟢', name: 'Start 0–50', desc: 'Ukończ pierwszą rundę mnożenia w zakresie 0–50.', check: () => ((stats.mathRangeGames || {}).math_0_50 || 0) >= 1 },
-  { id: 'math0050', icon: '🟢', name: 'Mnożenie 0–50', desc: 'Ukończ 3 rundy mnożenia w zakresie 0–50.', check: () => ((stats.mathRangeGames || {}).math_0_50 || 0) >= 3 },
-  { id: 'math50100Start', icon: '🟠', name: 'Start 50–100', desc: 'Ukończ pierwszą rundę mnożenia w zakresie 50–100.', check: () => ((stats.mathRangeGames || {}).math_50_100 || 0) >= 1 },
-  { id: 'math50100', icon: '🟠', name: 'Mnożenie 50–100', desc: 'Ukończ 3 rundy mnożenia w zakresie 50–100.', check: () => ((stats.mathRangeGames || {}).math_50_100 || 0) >= 3 },
-  { id: 'math0100Start', icon: '🔵', name: 'Start 0–100', desc: 'Ukończ pierwszą rundę mnożenia w pełnym zakresie 0–100.', check: () => ((stats.mathRangeGames || {}).math_0_100 || 0) >= 1 },
-  { id: 'math0100', icon: '🔵', name: 'Mnożenie 0–100', desc: 'Ukończ 3 rundy mnożenia w pełnym zakresie 0–100.', check: () => ((stats.mathRangeGames || {}).math_0_100 || 0) >= 3 },
-  { id: 'mathAllModes', icon: '🎮', name: 'Znawca trybów', desc: 'Ukończ po 3 rundy w każdym trybie matematycznym.', check: () => {
-    const mm = stats.mathModeGames || {};
-    return ['easy','normal','hard','sheet','type','survival'].every(k => (mm[k] || 0) >= 3);
-  } },
-  { id: 'mathMaster', icon: '🧮', name: 'Mistrz Mnożenia', desc: 'Ukończ po 3 rundy w każdym zakresie mnożenia.', check: () => {
-    const m = stats.mathRangeGames || {};
-    return (m.math_0_50 || 0) >= 3 && (m.math_50_100 || 0) >= 3 && (m.math_0_100 || 0) >= 3;
-  } }
+  { id: 'mathAllArithmeticTopics', icon: '🧮', name: 'Cztery działania', desc: 'Ukończ po 3 rundy w mnożeniu, dzieleniu, dodawaniu i odejmowaniu.', check: () => ['multiplication','division','addition','subtraction'].every(t => getMathTopicGamesCount(t) >= 3) },
+  { id: 'mathAllArithmeticRanges', icon: '🗺️', name: 'Wszystkie zakresy', desc: 'Ukończ po 3 rundy w każdym zakresie każdego działania.', check: () => ['multiplication','division','addition','subtraction'].every(t => ['0_50','50_100','0_100'].every(r => getMathRangeGamesCount(t, r) >= 3)) },
+  { id: 'mathAllArithmeticModes', icon: '🎮', name: 'Znawca trybów działań', desc: 'Ukończ po 3 rundy w każdym trybie każdego działania.', check: () => ['multiplication','division','addition','subtraction'].every(t => ['easy','normal','hard','sheet','type','survival'].every(m => getMathModeGamesCount(t, m) >= 3)) },
+  { id: 'mathAllTimeVariants', icon: '🕰️', name: 'Mistrz czasu', desc: 'Ukończ po 3 rundy w każdym wariancie Znawcy czasu.', check: () => ['clockEasy','clockMinutes','clockSet','clockDigital','calendar','mixed'].every(v => getTimeVariantGamesCount(v) >= 3) },
+  { id: 'mathGrandMaster', icon: '🏰', name: 'Wielki mistrz matematyki', desc: 'Zdobądź komplet głównych tematów: działania i czas.', check: () => ['multiplication','division','addition','subtraction'].every(t => getMathTopicGamesCount(t) >= 3) && ['clockEasy','clockMinutes','clockSet','clockDigital','calendar','mixed'].every(v => getTimeVariantGamesCount(v) >= 3) }
 ];
 
 let trophyView = 'all';
@@ -1571,14 +3051,18 @@ function showScreen(id) {
   if (!screen) return;
   screen.classList.add('active');
   if (id !== 'mathSheetGame' && state.sheetTimer) { clearInterval(state.sheetTimer); state.sheetTimer = null; }
-  if (id === 'home' || id === 'subjectSelect' || id === 'mathHome' || id === 'mathRanges' || id === 'mathModes') { updateHomeStats(); updateChapterProgress(); }
+  if (id === 'home' || id === 'subjectSelect' || id === 'mathHome' || id === 'mathTopics' || id === 'timeLevels' || id === 'mathRanges' || id === 'mathModes') { updateHomeStats(); updateChapterProgress(); }
   if (id === 'chapters') updateChapterProgress();
+  if (id === 'mathTopics') applyMathTheme(state.mathTopic || 'multiplication');
+  if (id === 'timeLevels' || id === 'mathTimeGame') applyMathTheme('time');
   if (id === 'trophies') renderTrophies();
+  if (id === 'accessGate') setTimeout(startAccessGateDecorations, 80);
 }
+
 function selectSubject(subject) {
   state.subject = subject;
-  if (subject === 'math') showScreen('mathHome');
-  else showScreen('home');
+  if (subject === 'math') { applyMathTheme(state.mathTopic || 'multiplication'); showScreen('mathHome'); }
+  else { document.body.classList.remove('theme-multiplication','theme-division','theme-addition','theme-subtraction','theme-time'); document.body.classList.add('theme-polish'); showScreen('home'); }
 }
 function selectChapter(ch) {
   state.chapter = ch;
@@ -1599,7 +3083,7 @@ function quitGame() {
   if (typeof clearMathTimers === 'function') clearMathTimers();
   if (state.sheetTimer) { clearInterval(state.sheetTimer); state.sheetTimer = null; }
   mathTypeAnswerLock = false;
-  if (state.subject === 'math') return showScreen('mathModes');
+  if (state.subject === 'math') return showScreen(state.mode === 'time' ? 'timeLevels' : 'mathModes');
   showScreen((state.mode === 'speech' || state.mode === 'speechHard') ? 'speechModes' : 'modes');
 }
 function repeatGame() {
@@ -1778,7 +3262,7 @@ function nextFillQuestion() {
   if (state.questionIdx >= state.totalQuestions) return endGame(false);
   
   state.locked = false;
-  const q = state.questions[state.questionIdx];
+  const q = getPolishInflectedQuestion(state.questions[state.questionIdx], state.mode);
   state.currentQuestion = q;
   state.questionIdx++;
   
@@ -1914,7 +3398,7 @@ function nextChooseQuestion() {
   if (state.questionIdx >= state.totalQuestions) return endGame(false);
   
   state.locked = false;
-  const q = state.questions[state.questionIdx];
+  const q = getPolishInflectedQuestion(state.questions[state.questionIdx], state.mode);
   state.currentQuestion = q;
   state.questionIdx++;
   
@@ -2252,119 +3736,225 @@ function handleSpeechAnswer(chosenType, btn) {
 // Oparte na logice z pliku „Mistrz Tabliczki”: easy, normal, hard, sheet, type, survival.
 // Zakres wybierany jest wcześniej: 0–50 / 50–100 / 0–100.
 // ===========================
-const MATH_RANGES = {
-  math_0_50: { label: 'Mnożenie 0–50', badge: '🟢 Mnożenie 0–50', min: 0, max: 50 },
-  math_50_100: { label: 'Mnożenie 50–100', badge: '🟠 Mnożenie 50–100', min: 50, max: 100 },
-  math_0_100: { label: 'Mnożenie 0–100', badge: '🔵 Mnożenie 0–100', min: 0, max: 100 }
+const MATH_TOPICS = {
+  multiplication: { label: 'Mnożenie', emoji: '✖️', symbol: '×', badgeEmoji: '✖️', hint: 'Ile to jest?', resultLabel: 'iloczyn' },
+  division: { label: 'Dzielenie', emoji: '➗', symbol: '÷', badgeEmoji: '➗', hint: 'Ile to jest?', resultLabel: 'iloraz' },
+  addition: { label: 'Dodawanie', emoji: '➕', symbol: '+', badgeEmoji: '➕', hint: 'Dodaj liczby', resultLabel: 'suma' },
+  subtraction: { label: 'Odejmowanie', emoji: '➖', symbol: '−', badgeEmoji: '➖', hint: 'Odejmij liczby', resultLabel: 'różnica' },
+  time: { label: 'Znawca czasu', emoji: '🕰️', symbol: '', badgeEmoji: '🕰️', hint: 'Zegary i daty', resultLabel: 'czas' }
 };
+
+const MATH_RANGES = {
+  '0_50': { label: '0–50', min: 0, max: 50, icon: '🟢', desc: 'Łatwiejsze przykłady i spokojny start' },
+  '50_100': { label: '50–100', min: 50, max: 100, icon: '🟠', desc: 'Większe wyniki i trudniejsze przykłady' },
+  '0_100': { label: '0–100', min: 0, max: 100, icon: '🔵', desc: 'Pełny zakres: od prostych do mocniejszych działań' }
+};
+
+function legacyRangeToNew(rangeId) {
+  if (rangeId === 'math_0_50') return '0_50';
+  if (rangeId === 'math_50_100') return '50_100';
+  if (rangeId === 'math_0_100') return '0_100';
+  return rangeId || '0_50';
+}
+function mathRangeKey(topic, range) { return `${topic}_${range}`; }
+function mathModeKey(topic, mode) { return `${topic}_${mode}`; }
+function getMathTopicConfig() { return MATH_TOPICS[state.mathTopic || 'multiplication'] || MATH_TOPICS.multiplication; }
+function getMathRangeConfig() { return MATH_RANGES[legacyRangeToNew(state.mathRange)] || MATH_RANGES['0_50']; }
+function mathOperationLabel() { return getMathTopicConfig().label; }
+
+function getMathRangeGamesCount(topic, range) {
+  const mg = stats.mathRangeGames || {};
+  const key = mathRangeKey(topic, range);
+  if (mg[key] != null) return mg[key] || 0;
+  // migracja starych postępów mnożenia
+  const legacy = range === '0_50' ? 'math_0_50' : range === '50_100' ? 'math_50_100' : 'math_0_100';
+  return topic === 'multiplication' ? (mg[legacy] || 0) : 0;
+}
+function getMathTopicGamesCount(topic) {
+  const mt = stats.mathTopicGames || {};
+  const direct = mt[topic] || 0;
+  if (topic !== 'multiplication') return direct;
+  const mg = stats.mathRangeGames || {};
+  const legacyTotal = (mg.math_0_50 || 0) + (mg.math_50_100 || 0) + (mg.math_0_100 || 0);
+  return Math.max(direct, legacyTotal);
+}
+
+function getMathModeGamesCount(topic, mode) {
+  const mm = stats.mathModeGames || {};
+  const direct = mm[mathModeKey(topic, mode)] || 0;
+  const legacy = topic === 'multiplication' ? (mm[mode] || 0) : 0;
+  return direct + legacy;
+}
+
+function getTimeVariantGamesCount(variant) {
+  const mm = stats.mathModeGames || {};
+  return mm['time_' + variant] || 0;
+}
+
+function getPolishModeGamesCount(mode) {
+  const pm = stats.polishModeGames || {};
+  const legacySpeech = (mode === 'speech' || mode === 'speechHard') ? ((stats.modeGames || {})[mode] || 0) : 0;
+  return (pm[mode] || 0) + legacySpeech;
+}
+
+
+function applyMathTheme(topic) {
+  const t = topic || (state && state.mathTopic) || 'multiplication';
+  document.body.classList.remove('theme-multiplication','theme-division','theme-addition','theme-subtraction','theme-time','theme-polish');
+  document.body.classList.add('theme-' + (t === 'time' ? 'time' : t));
+}
+function selectMathTopic(topic) {
+  state.subject = 'math';
+  state.mathTopic = topic;
+  applyMathTheme(topic);
+  if (topic === 'time') {
+    state.mathRange = 'time';
+    return showScreen('timeLevels');
+  }
+  renderMathRangesForTopic();
+  showScreen('mathRanges');
+}
+function selectTimeVariant(variant) {
+  state.subject = 'math';
+  state.mathTopic = 'time';
+  state.mathRange = 'time';
+  state.timeVariant = variant || 'mixed';
+  applyMathTheme('time');
+  startMathGame('time');
+}
+
+function renderMathRangesForTopic() {
+  const topic = getMathTopicConfig();
+  const title = document.getElementById('mathRangesTitle');
+  const sub = document.getElementById('mathRangesSubtitle');
+  if (title) title.textContent = topic.label + ' — wybierz zakres';
+  if (sub) sub.textContent = 'Najpierw zakres działań, potem tryb gry';
+  for (const range of Object.keys(MATH_RANGES)) {
+    const cfg = MATH_RANGES[range];
+    const n = document.getElementById('rangeName' + range);
+    const d = document.getElementById('rangeDesc' + range);
+    const p = document.getElementById('progress-range-' + range);
+    if (n) n.textContent = `${topic.label} ${cfg.label}`;
+    if (d) d.textContent = cfg.desc;
+    if (p) p.textContent = 'Rund: ' + getMathRangeGamesCount(state.mathTopic || 'multiplication', range);
+  }
+}
 
 function selectMathRange(rangeId) {
   state.subject = 'math';
-  state.mathRange = rangeId;
-  const cfg = MATH_RANGES[rangeId] || MATH_RANGES.math_0_50;
+  if (!state.mathTopic || state.mathTopic === 'time') state.mathTopic = 'multiplication';
+  state.mathRange = legacyRangeToNew(rangeId);
+  const topic = getMathTopicConfig();
+  const cfg = getMathRangeConfig();
   const title = document.getElementById('mathModesTitle');
-  if (title) title.textContent = cfg.label + ' — wybierz tryb';
+  const subtitle = document.getElementById('mathModesSubtitle');
+  if (title) title.textContent = `${topic.label} ${cfg.label} — wybierz tryb`;
+  if (subtitle) subtitle.textContent = topic.label === 'Dzielenie' ? 'Dzielenie zawsze bez reszty' : 'Każdy tryb ćwiczy ten sam zakres inaczej';
   showScreen('mathModes');
 }
 
-function getMathRangeConfig() {
-  return MATH_RANGES[state.mathRange] || MATH_RANGES.math_0_50;
-}
-
 function mathRangeBadgeText(extra = '') {
+  const topic = getMathTopicConfig();
   const cfg = getMathRangeConfig();
-  return cfg.badge + (extra ? ' · ' + extra : '');
+  return `${topic.badgeEmoji} ${topic.label} ${cfg.label}` + (extra ? ' · ' + extra : '');
 }
 
-function isTrivialZeroPair(a, b) {
-  return a === 0 || b === 0;
-}
+function isTrivialZeroPair(a, b) { return a === 0 || b === 0; }
+function isTrivialOnePair(a, b) { return a === 1 || b === 1; }
+function isAnchorPair(a, b) { return a === 2 || b === 2 || a === 5 || b === 5 || a === 10 || b === 10; }
+function pairKey(a, b, topic) { return `${topic || state.mathTopic || 'multiplication'}:${a}:${b}`; }
 
-function isTrivialOnePair(a, b) {
-  return a === 1 || b === 1;
-}
-
-function isAnchorPair(a, b) {
-  return a === 2 || b === 2 || a === 5 || b === 5 || a === 10 || b === 10;
-}
-
-function pairKey(a, b) {
-  return [Math.min(a, b), Math.max(a, b)].join('x');
+function makeMathItem(topic, a, b) {
+  if (topic === 'multiplication') return { a, b, correct: a * b, text: `${a} × ${b}`, sheetText: `${a} × ${b} =` };
+  if (topic === 'division') return { a: a*b, b, correct: a, text: `${a*b} ÷ ${b}`, sheetText: `${a*b} ÷ ${b} =` };
+  if (topic === 'addition') return { a, b, correct: a + b, text: `${a} + ${b}`, sheetText: `${a} + ${b} =` };
+  return { a, b, correct: a - b, text: `${a} − ${b}`, sheetText: `${a} − ${b} =` };
 }
 
 function getMathPool(mode) {
   const cfg = getMathRangeConfig();
-  const range = state.mathRange || 'math_0_50';
+  const range = legacyRangeToNew(state.mathRange || '0_50');
+  const topic = state.mathTopic || 'multiplication';
   const all = [];
 
-  for (let a = 0; a <= 10; a++) {
-    for (let b = 0; b <= 10; b++) {
-      const result = a * b;
-      if (result >= cfg.min && result <= cfg.max) all.push([a, b]);
+  if (topic === 'multiplication') {
+    for (let a = 0; a <= 10; a++) for (let b = 0; b <= 10; b++) {
+      const q = makeMathItem(topic, a, b);
+      if (q.correct >= cfg.min && q.correct <= cfg.max) all.push(q);
+    }
+  } else if (topic === 'division') {
+    // a jest wynikiem, b dzielnikiem. Dzięki temu zawsze wychodzi liczba całkowita.
+    for (let quotient = 1; quotient <= 10; quotient++) for (let div = 1; div <= 10; div++) {
+      const q = makeMathItem(topic, quotient, div);
+      if (q.a >= cfg.min && q.a <= cfg.max) all.push(q);
+    }
+  } else if (topic === 'addition') {
+    for (let a = 0; a <= 100; a++) for (let b = 0; b <= 100; b++) {
+      const q = makeMathItem(topic, a, b);
+      if (q.correct >= cfg.min && q.correct <= cfg.max) all.push(q);
+    }
+  } else if (topic === 'subtraction') {
+    for (let a = 0; a <= 100; a++) for (let b = 0; b <= a; b++) {
+      const q = makeMathItem(topic, a, b);
+      // zakres dotyczy większej liczby w działaniu, żeby 80−35 trafiło do mocniejszych przykładów
+      if (a >= cfg.min && a <= cfg.max) all.push(q);
     }
   }
 
-  // Zero ma sens dydaktyczny, ale nie może zalewać gry.
-  // Dlatego traktujemy je jako osobny „przypominacz”: tylko w trybach startowych i nie w zakresie 50–100.
-  const withoutZero = all.filter(([a, b]) => !isTrivialZeroPair(a, b));
-  const nonTrivial = withoutZero.filter(([a, b]) => !isTrivialOnePair(a, b));
-  let filtered = withoutZero.length ? withoutZero : all;
-
-  if (mode === 'easy') {
-    if (range === 'math_0_50') {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result <= 50 && (isTrivialZeroPair(a, b) || isTrivialOnePair(a, b) || isAnchorPair(a, b) || result <= 30);
-      });
-    } else if (range === 'math_50_100') {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result >= 50 && result <= 100 && (a === 5 || b === 5 || a === 10 || b === 10 || a === b || result % 10 === 0);
-      });
+  let filtered = all;
+  if (topic === 'multiplication') {
+    const withoutZero = all.filter(q => q.a !== 0 && q.b !== 0);
+    const nonTrivial = withoutZero.filter(q => q.a !== 1 && q.b !== 1);
+    if (mode === 'easy') {
+      filtered = all.filter(q => q.correct <= cfg.max && (q.a === 0 || q.b === 0 || q.a === 1 || q.b === 1 || isAnchorPair(q.a,q.b) || q.correct <= (range === '50_100' ? 100 : 30)));
+      if (range === '50_100') filtered = all.filter(q => q.correct >= 50 && q.correct <= 100 && (q.a === 5 || q.b === 5 || q.a === 10 || q.b === 10 || q.a === q.b || q.correct % 10 === 0));
+    } else if (mode === 'hard') filtered = nonTrivial.filter(q => q.correct >= (range === '0_50' ? 24 : 36) && q.a >= 4 && q.b >= 4 && !isAnchorPair(q.a,q.b));
+    else filtered = (mode === 'sheet' || mode === 'type' || mode === 'survival') ? (nonTrivial.length ? nonTrivial : withoutZero) : (withoutZero.length ? withoutZero : all);
+  } else if (topic === 'division') {
+    if (mode === 'easy') filtered = all.filter(q => q.b <= 5 || q.correct <= 5 || q.a % 10 === 0);
+    else if (mode === 'hard') filtered = all.filter(q => q.b >= 4 && q.correct >= 4 && q.a >= Math.max(20, cfg.min));
+    else filtered = all.filter(q => q.b !== 1 && q.correct !== 1);
+  } else if (topic === 'addition') {
+    if (mode === 'easy') filtered = all.filter(q => q.a <= 30 && q.b <= 30 && q.correct <= cfg.max);
+    else if (mode === 'hard') filtered = all.filter(q => q.a >= 20 && q.b >= 20 && q.correct >= Math.max(30, cfg.min));
+  } else if (topic === 'subtraction') {
+    // Odejmowanie musi mieć szeroką pulę. Wcześniej dla zakresu 50–100 tryb łatwy
+    // zostawiał praktycznie tylko 50−20, bo jednocześnie wymagał b<=20 i wyniku<=30.
+    // Teraz zakres dotyczy pierwszej liczby, a poziom trudności steruje odejmowaną liczbą
+    // i typem przykładu, bez zawężania do jednego działania.
+    const noTrivial = all.filter(q => q.b !== 0 && q.correct !== q.a);
+    if (mode === 'easy') {
+      if (range === '0_50') {
+        filtered = all.filter(q => q.b !== 0 && q.b <= 20 && q.correct >= 0 && q.a <= 50);
+      } else if (range === '50_100') {
+        filtered = all.filter(q =>
+          q.b !== 0 &&
+          q.a >= 50 && q.a <= 100 &&
+          q.b <= 50 &&
+          (q.b % 10 === 0 || q.b % 5 === 0 || q.correct % 10 === 0)
+        );
+      } else {
+        filtered = all.filter(q =>
+          q.b !== 0 &&
+          q.a <= 100 &&
+          q.b <= 50 &&
+          (q.b <= 20 || q.b % 10 === 0 || q.correct % 10 === 0)
+        );
+      }
+    } else if (mode === 'hard') {
+      filtered = all.filter(q =>
+        q.b >= 15 &&
+        q.correct >= 5 &&
+        Math.abs(q.correct - q.b) >= 3 &&
+        q.a >= Math.max(range === '0_50' ? 25 : 50, cfg.min)
+      );
     } else {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return isTrivialZeroPair(a, b) || isTrivialOnePair(a, b) || isAnchorPair(a, b) || result <= 50;
-      });
+      filtered = noTrivial.length ? noTrivial : all.filter(q => q.b !== 0);
     }
-  } else if (mode === 'normal') {
-    if (range === 'math_0_50') {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result <= 50 && !isTrivialZeroPair(a, b) && (a <= 7 || b <= 7 || isAnchorPair(a, b));
-      });
-    } else if (range === 'math_50_100') {
-      filtered = all.filter(([a, b]) => a * b >= 50 && a * b <= 100 && !isTrivialZeroPair(a, b) && !isTrivialOnePair(a, b));
-    } else {
-      filtered = all.filter(([a, b]) => !isTrivialZeroPair(a, b) && !isTrivialOnePair(a, b));
-    }
-  } else if (mode === 'hard') {
-    if (range === 'math_0_50') {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result >= 24 && result <= 50 && a >= 4 && b >= 4 && !isAnchorPair(a, b);
-      });
-    } else if (range === 'math_50_100') {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result >= 56 && result <= 100 && a >= 6 && b >= 6 && !(a === 10 || b === 10);
-      });
-    } else {
-      filtered = all.filter(([a, b]) => {
-        const result = a * b;
-        return result >= 36 && result <= 100 && a >= 4 && b >= 4 && !isAnchorPair(a, b);
-      });
-    }
-  } else if (mode === 'sheet') {
-    filtered = nonTrivial.length ? nonTrivial : withoutZero;
-  } else if (mode === 'survival') {
-    filtered = nonTrivial.length ? nonTrivial : withoutZero;
-  } else if (mode === 'type') {
-    filtered = nonTrivial.length ? nonTrivial : withoutZero;
   }
 
-  if (!filtered.length) filtered = withoutZero.length ? withoutZero : all;
-  if (!filtered.length) filtered = [[1, 1]];
+  if (!filtered.length) filtered = all;
+  if (!filtered.length) filtered = [makeMathItem('addition',1,1)];
   return filtered;
 }
 
@@ -2372,33 +3962,32 @@ function generateMathQuestion(mode, usedKeys) {
   const pool = getMathPool(mode);
   let candidates = pool;
   if (usedKeys && usedKeys.size < pool.length) {
-    const unused = pool.filter(([a, b]) => !usedKeys.has(pairKey(a, b)));
+    const unused = pool.filter(q => !usedKeys.has(pairKey(q.a, q.b, state.mathTopic)));
     if (unused.length) candidates = unused;
   }
 
-  const [a, b] = candidates[Math.floor(Math.random() * candidates.length)];
-  if (usedKeys) usedKeys.add(pairKey(a, b));
+  const q = candidates[Math.floor(Math.random() * candidates.length)];
+  if (usedKeys) usedKeys.add(pairKey(q.a, q.b, state.mathTopic));
 
-  const correct = a * b;
+  const correct = q.correct;
   const cfg = getMathRangeConfig();
   const wrong = new Set();
   let guard = 0;
-
-  while (wrong.size < 3 && guard < 300) {
+  const maxWrong = Math.max(cfg.max, correct + 20, 20);
+  const minWrong = Math.min(0, cfg.min);
+  while (wrong.size < 3 && guard < 400) {
     guard++;
-    let offset = Math.floor(Math.random() * 17) - 8;
-    if (offset === 0) offset = 1;
+    let offset = Math.floor(Math.random() * 19) - 9;
+    if (offset === 0) offset = Math.random() < .5 ? -1 : 1;
     let fake = correct + offset;
-    if (fake < cfg.min || fake > cfg.max || fake === correct) continue;
+    if (fake < minWrong || fake > maxWrong || fake === correct) continue;
     wrong.add(fake);
   }
-
   while (wrong.size < 3) {
-    const fake = cfg.min + Math.floor(Math.random() * (cfg.max - cfg.min + 1));
+    const fake = Math.max(0, correct - 15) + Math.floor(Math.random() * 31);
     if (fake !== correct) wrong.add(fake);
   }
-
-  return { a, b, correct, options: shuffle([...wrong, correct]) };
+  return { ...q, options: shuffle([...wrong, correct]) };
 }
 
 let mathNextTimer = null;
@@ -2433,10 +4022,12 @@ function startMathGame(mode) {
   state.isSheet = false;
   state.usedTime = undefined;
   mathTypeAnswerLock = false;
-  if (!state.mathRange) state.mathRange = 'math_0_50';
+  if (!state.mathTopic) state.mathTopic = 'multiplication';
+  if (!state.mathRange || state.mathRange === 'time') state.mathRange = '0_50';
 
   if (mode === 'sheet') return startMathSheet();
   if (mode === 'type') return startMathType();
+  if (mode === 'time') return startTimeGame();
 
   state.usedMathKeys = new Set();
   state.totalQuestions = mode === 'easy' ? 10 : mode === 'normal' ? 15 : mode === 'hard' ? 20 : 999;
@@ -2465,8 +4056,8 @@ function nextMathQuestion() {
   state.currentQuestion = q;
   state.questionIdx++;
 
-  document.getElementById('mathQuestionText').textContent = `${q.a} × ${q.b}`;
-  document.getElementById('mathQuestionHint').textContent = `Pytanie ${state.questionIdx}${state.survival ? '' : ' z ' + state.totalQuestions}`;
+  document.getElementById('mathQuestionText').textContent = q.text;
+  document.getElementById('mathQuestionHint').textContent = `${getMathTopicConfig().hint} · Pytanie ${state.questionIdx}${state.survival ? '' : ' z ' + state.totalQuestions}`;
   document.getElementById('mathScore').textContent = state.score;
   document.getElementById('mathStreak').textContent = state.streak;
   document.getElementById('mathLives').textContent = state.lives;
@@ -2545,7 +4136,7 @@ function nextMathTypeQuestion() {
   state.questionIdx = state.typeIdx;
   mathTypeAnswerLock = false;
 
-  document.getElementById('mathTypeQuestionText').textContent = `${q.a} × ${q.b}`;
+  document.getElementById('mathTypeQuestionText').textContent = q.text;
   document.getElementById('mathTypeScore').textContent = state.score;
   document.getElementById('mathTypeStreak').textContent = state.streak;
   document.getElementById('mathTypeProgress').textContent = state.typeIdx;
@@ -2617,7 +4208,7 @@ function startMathSheet() {
   document.getElementById('mathSheetRangeBadge').textContent = mathRangeBadgeText('📝 Sprawdzian na czas');
   document.getElementById('mathSheetGrid').innerHTML = state.sheetQuestions.map((q, i) => `
     <div class="sheet-cell" id="mathSheetCell${i}">
-      <div class="sheet-q">${q.a} × ${q.b} =</div>
+      <div class="sheet-q">${q.sheetText}</div>
       <input type="text" class="sheet-input" id="mathSheetInput${i}" data-idx="${i}" inputmode="numeric" pattern="[0-9]*" maxlength="3">
     </div>`).join('');
 
@@ -2665,10 +4256,10 @@ function submitMathSheet() {
       state.score += 10;
       currentStreak++;
       if (currentStreak > maxStreak) maxStreak = currentStreak;
-      return `<div class="sheet-cell checked-correct"><div class="sheet-q">${q.a} × ${q.b} = ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">✓ Twoja: ${val}</div></div>`;
+      return `<div class="sheet-cell checked-correct"><div class="sheet-q">${q.sheetText} ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">✓ Twoja: ${val}</div></div>`;
     } else {
       currentStreak = 0;
-      return `<div class="sheet-cell checked-wrong"><div class="sheet-q">${q.a} × ${q.b} = ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">${isNaN(val) ? 'Brak odp.' : 'Twoja: ' + val}</div></div>`;
+      return `<div class="sheet-cell checked-wrong"><div class="sheet-q">${q.sheetText} ${q.correct}</div><div style="font-size:11px;margin-top:4px;font-weight:600">${isNaN(val) ? 'Brak odp.' : 'Twoja: ' + val}</div></div>`;
     }
   }).join('');
   state.bestStreak = maxStreak;
@@ -2679,6 +4270,377 @@ function submitMathSheet() {
 }
 
 function showMathResults() { endGame(false); }
+
+
+// ===========================
+// MATEMATYKA - ZNAWCA CZASU
+// Odczytywanie zegara analogowego/cyfrowego + ustawianie wskazówek.
+// Zegary + pierwsze zadania z datami.
+// ===========================
+const TIME_TOTAL = 10;
+const TIME_ROMAN = ['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
+const TIME_FACES = [
+  {rim:'#F4B642', hands:'#2A2351'},
+  {rim:'#6FB7FF', hands:'#16325C'},
+  {rim:'#FF8FA3', hands:'#5C1626'},
+  {rim:'#7BE0AD', hands:'#114B33'},
+  {rim:'#C9A0FF', hands:'#3A1B66'},
+];
+const TIME_SET = { h:0, m:0, drag:null };
+
+function timeEl(id) { return document.getElementById(id); }
+function timeRi(a,b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function timePick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function timePad(n){ return String(n).padStart(2,'0'); }
+function timeRandMinute(){
+  const r = Math.random();
+  if (r < .15) return 0;
+  if (r < .35) return timePick([15,30,45]);
+  if (r < .65) return timePick([5,10,20,25,35,40,50,55]);
+  return timeRi(1,59);
+}
+function timePeriodOf(h){
+  if (h >= 6 && h <= 11) return 'rano';
+  if (h >= 12 && h <= 17) return 'po południu';
+  if (h >= 18 && h <= 21) return 'wieczorem';
+  return 'w nocy';
+}
+
+function timeClockSVG(o){
+  const size = o.size || 280, face = o.face || timePick(TIME_FACES);
+  const dial = o.dial || 'arabic';
+  const ha = o.angles ? o.angles.ha : ((o.h % 12) * 30 + o.m * 0.5);
+  const ma = o.angles ? o.angles.ma : (o.m * 6);
+  let ticks = '';
+  for (let i=0; i<60; i++) {
+    const big = i % 5 === 0;
+    if (dial === 'minimal' && !big) continue;
+    const a = i * 6 * Math.PI / 180;
+    const r1 = big ? 80 : 84, r2 = 90;
+    ticks += `<line x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+r2*Math.sin(a)}" y2="${100-r2*Math.cos(a)}" stroke="${big?'#2A2351':'#9A93B8'}" stroke-width="${big?3:1.4}" stroke-linecap="round"/>`;
+  }
+  let nums = '';
+  if (dial !== 'minimal') {
+    for (let i=0; i<12; i++) {
+      const n = i === 0 ? 12 : i;
+      if (dial === 'quarter' && ![12,3,6,9].includes(n)) continue;
+      const a = i * 30 * Math.PI / 180, r = 66;
+      const label = dial === 'roman' ? TIME_ROMAN[i] : n;
+      const fs = dial === 'roman' ? 13 : 17;
+      nums += `<text x="${100+r*Math.sin(a)}" y="${100-r*Math.cos(a)}" text-anchor="middle" dominant-baseline="central" font-family="Baloo 2,sans-serif" font-weight="800" font-size="${fs}" fill="#2A2351">${label}</text>`;
+    }
+  }
+  const sec = (o.s != null) ? `<line x1="100" y1="112" x2="100" y2="22" stroke="#E5484D" stroke-width="1.6" stroke-linecap="round" transform="rotate(${o.s*6} 100 100)"/>` : '';
+  return `<svg class="time-clock-svg${o.interactive?' grab':''}" width="${size}" height="${size}" viewBox="0 0 200 200" ${o.idPrefix?`id="${o.idPrefix}"`:''}>
+    <circle cx="100" cy="100" r="97" fill="${face.rim}"/>
+    <circle cx="100" cy="100" r="88" fill="#FFF9EC"/>
+    <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(0,0,0,.08)" stroke-width="3"/>
+    ${ticks}${nums}
+    <g ${o.idPrefix?`id="${o.idPrefix}-hh"`:''} transform="rotate(${ha} 100 100)"><line x1="100" y1="108" x2="100" y2="54" stroke="${face.hands}" stroke-width="8" stroke-linecap="round"/></g>
+    <g ${o.idPrefix?`id="${o.idPrefix}-mh"`:''} transform="rotate(${ma} 100 100)"><line x1="100" y1="110" x2="100" y2="30" stroke="${face.hands}" stroke-width="5" stroke-linecap="round"/></g>
+    ${sec}
+    <circle cx="100" cy="100" r="6.5" fill="${face.rim}" stroke="${face.hands}" stroke-width="2.5"/>
+  </svg>`;
+}
+
+function timeDigitalHTML(h,m){
+  const t = `${timePad(h)}:${timePad(m)}`;
+  const v = timePick(['led','watch','oven']);
+  if (v === 'led') return `<div class="time-digi"><div class="time-dled"><span class="time-dled-t">${t}</span></div></div>`;
+  if (v === 'watch') return `<div class="time-digi"><div class="time-dwatch"><div class="time-dwatch-t">${t}</div><div class="time-dwatch-s">ŚRODA</div></div></div>`;
+  return `<div class="time-digi"><div class="time-doven"><span class="time-doven-t">${t}</span></div></div>`;
+}
+
+function startTimeGame(){
+  clearMathTimers();
+  state.subject = 'math';
+  state.mode = 'time';
+  state.mathMode = 'time';
+  state.timeVariant = state.timeVariant || 'mixed';
+  applyMathTheme('time');
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.correct = 0;
+  state.questionIdx = 0;
+  state.totalQuestions = TIME_TOTAL;
+  state.lives = 3;
+  state.locked = false;
+  const timeLabels = {clockEasy:'⏰ Zegarmistrz startowy', clockMinutes:'🕰️ Minuty i kwadranse', clockSet:'🛠️ Władca wskazówek', clockDigital:'📟 Cyfrowy kontra tarcza', calendar:'📅 Kalendarz startowy', mixed:'🌟 Miks czasu'};
+  const tb = document.getElementById('timeBadge');
+  if (tb) tb.textContent = timeLabels[state.timeVariant] || '🕰️ Znawca czasu';
+  showScreen('mathTimeGame');
+  nextTimeQuestion();
+}
+
+function timeHud(){
+  timeEl('timeScore').textContent = state.score;
+  timeEl('timeLives').textContent = '❤️'.repeat(state.lives) + '🤍'.repeat(3-state.lives);
+  timeEl('timeProgress').textContent = Math.min(state.questionIdx + 1, TIME_TOTAL);
+  timeEl('timeProgressFill').style.width = (Math.min(state.questionIdx + 1, TIME_TOTAL) / TIME_TOTAL * 100) + '%';
+}
+function timeClearFeedback(){
+  const f = timeEl('timeFeedback');
+  f.className = 'time-feedback';
+  f.innerHTML = '';
+}
+function nextTimeQuestion(){
+  clearMathTimers();
+  if (state.lives <= 0) return endGame(true);
+  if (state.questionIdx >= TIME_TOTAL) return endGame(false);
+  state.locked = false;
+  timeClearFeedback();
+  timeHud();
+  const variant = state.timeVariant || 'mixed';
+  if (variant === 'clockEasy') return buildTimeReading('easy');
+  if (variant === 'clockMinutes') return buildTimeReading('minutes');
+  if (variant === 'clockSet') return buildTimeSet('minutes');
+  if (variant === 'clockDigital') return buildTimePick('minutes');
+  if (variant === 'calendar') return buildCalendarQuestion();
+  const r = Math.random();
+  if (r < .25) return buildCalendarQuestion();
+  if (r < .45) return buildTimePick('minutes');
+  if (r < .62) return buildTimeSet('minutes');
+  if (r < .78) return buildTimeReverse();
+  return buildTimeReading('minutes');
+}
+function timeInputs(){
+  return `<div class="time-answer-row"><input class="time-input" id="timeInH" type="text" inputmode="numeric" maxlength="2" placeholder="--"><span class="time-colon">:</span><input class="time-input" id="timeInM" type="text" inputmode="numeric" maxlength="2" placeholder="--"></div>`;
+}
+function wireTimeInputs(onCheck){
+  const h = timeEl('timeInH'), m = timeEl('timeInM');
+  h.addEventListener('input',()=>{ h.value = h.value.replace(/\D/g,'').slice(0,2); if (h.value.length === 2) m.focus(); });
+  m.addEventListener('input',()=>{ m.value = m.value.replace(/\D/g,'').slice(0,2); });
+  [h,m].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') onCheck(); }));
+  if (mathFocusTimer) clearTimeout(mathFocusTimer);
+  mathFocusTimer = setTimeout(()=>{ mathFocusTimer = null; h.focus(); },100);
+}
+function readTimeInputs(){
+  const h = parseInt(timeEl('timeInH').value,10), m = parseInt(timeEl('timeInM').value,10);
+  if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return null;
+  return {h,m};
+}
+function timeResult(ok, correctTxt, explain){
+  state.locked = true;
+  const f = timeEl('timeFeedback');
+  if (ok) {
+    playSound('correct');
+    state.streak++;
+    state.correct++;
+    let points = 10;
+    if (state.streak >= 3) points += 5;
+    if (state.streak >= 5) points += 5;
+    state.score += points;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    f.className = 'time-feedback ok';
+    f.innerHTML = `+${points} pkt · ${timePick(getCheers())}`;
+    scheduleNextMath(()=>{ state.questionIdx++; nextTimeQuestion(); }, 1400);
+  } else {
+    playSound('wrong');
+    state.streak = 0;
+    state.lives--;
+    f.className = 'time-feedback bad';
+    f.innerHTML = `Niestety nie. Poprawna odpowiedź: <b>${correctTxt}</b>${explain?`<small>${explain}</small>`:''}`;
+    timeEl('timeQuestionArea').classList.add('shake');
+    setTimeout(()=>timeEl('timeQuestionArea').classList.remove('shake'),400);
+    scheduleNextMath(()=>{ state.questionIdx++; nextTimeQuestion(); }, state.lives <= 0 ? 2300 : 2500);
+  }
+  timeHud();
+}
+
+const TIME_MONTHS = ['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'];
+const TIME_MONTHS_NOM = ['styczeń','luty','marzec','kwiecień','maj','czerwiec','lipiec','sierpień','wrzesień','październik','listopad','grudzień'];
+function dateNice(d){ return `${d.getDate()} ${TIME_MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
+function dateNumeric(d){ return `${timePad(d.getDate())}.${timePad(d.getMonth()+1)}.${d.getFullYear()}`; }
+function datePickRandom(){ return new Date(timeRi(2024,2027), timeRi(0,11), timeRi(1,26)); }
+function normalizeDateInput(v){ return String(v||'').trim().replace(/\s+/g,'').replace(/-/g,'.').replace(/\//g,'.'); }
+function buildCalendarQuestion(){
+  const builders = [buildDateToNumbers, buildMonthNumber, buildMonthBeforeAfter, buildReadDatePart];
+  return timePick(builders)();
+}
+function buildDateToNumbers(){
+  const d = datePickRandom();
+  state.timeCur = { correct: dateNumeric(d) };
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Zapisz datę cyframi</div><div class="question-card" style="margin:12px 0"><div class="question-prompt">Data słownie</div><div class="question-word" style="font-size:34px">${dateNice(d)}</div></div><input class="date-input" id="dateInput" type="text" inputmode="numeric" placeholder="dd.mm.rrrr"><p class="time-hint">Przykład: 5 marca 2026 zapisujemy jako 05.03.2026.</p>`;
+  timeEl('timeActions').innerHTML = `<button class="time-big-btn" onclick="checkDateInput()">Sprawdź ✓</button>`;
+  const inp = timeEl('dateInput');
+  if (inp) { inp.addEventListener('keydown', e => { if (e.key === 'Enter') checkDateInput(); }); setTimeout(()=>inp.focus(),100); }
+}
+function checkDateInput(){
+  if (state.locked) return;
+  const v = normalizeDateInput(timeEl('dateInput') ? timeEl('dateInput').value : '');
+  const c = normalizeDateInput(state.timeCur.correct);
+  timeResult(v === c, state.timeCur.correct, 'W dacie zapisujemy kolejno: dzień, miesiąc i rok.');
+}
+function buildMonthNumber(){
+  const month = timeRi(0,11);
+  const correct = String(month+1);
+  state.timeCur = { correct };
+  const opts = shuffle([correct, String(((month+1)%12)+1), String(Math.max(1, month)), String(timeRi(1,12))]).filter((v,i,a)=>a.indexOf(v)===i).slice(0,4);
+  while (opts.length < 4) { const x=String(timeRi(1,12)); if(!opts.includes(x)) opts.push(x); }
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Który numer ma ten miesiąc?</div><div class="question-card" style="margin:12px 0"><div class="question-word" style="font-size:38px">${TIME_MONTHS_NOM[month]}</div></div><div class="time-picks">${shuffle(opts).map(o=>`<button class="answer-btn" data-v="${o}" onclick="checkDatePick(this)">${o}</button>`).join('')}</div><p class="time-hint">Styczeń to 1, luty to 2… i tak lecimy aż do grudnia.</p>`;
+  timeEl('timeActions').innerHTML = '';
+}
+function buildMonthBeforeAfter(){
+  const month = timeRi(1,10);
+  const askAfter = Math.random() < .5;
+  const correct = TIME_MONTHS_NOM[askAfter ? month+1 : month-1];
+  state.timeCur = { correct };
+  const opts = shuffle([correct, TIME_MONTHS_NOM[month], TIME_MONTHS_NOM[(month+2)%12], TIME_MONTHS_NOM[Math.max(0,month-2)]]).filter((v,i,a)=>a.indexOf(v)===i);
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Jaki miesiąc jest ${askAfter ? 'po' : 'przed'}?</div><div class="question-card" style="margin:12px 0"><div class="question-word" style="font-size:38px">${TIME_MONTHS_NOM[month]}</div></div><div class="time-picks">${opts.map(o=>`<button class="answer-btn" data-v="${o}" onclick="checkDatePick(this)">${o}</button>`).join('')}</div><p class="time-hint">To ćwiczy kolejność miesięcy, bez czarnej magii z dniami tygodnia.</p>`;
+  timeEl('timeActions').innerHTML = '';
+}
+function buildReadDatePart(){
+  const d = datePickRandom();
+  const ask = timePick(['day','month','year']);
+  const correct = ask === 'day' ? String(d.getDate()) : ask === 'month' ? String(d.getMonth()+1) : String(d.getFullYear());
+  const label = ask === 'day' ? 'dzień miesiąca' : ask === 'month' ? 'numer miesiąca' : 'rok';
+  const opts = new Set([correct]);
+  while (opts.size < 4) {
+    if (ask === 'year') opts.add(String(timeRi(2024,2027)));
+    else if (ask === 'month') opts.add(String(timeRi(1,12)));
+    else opts.add(String(timeRi(1,28)));
+  }
+  state.timeCur = { correct };
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Wskaż: ${label}</div><div class="question-card" style="margin:12px 0"><div class="question-word" style="font-size:38px">${dateNumeric(d)}</div></div><div class="time-picks">${shuffle([...opts]).map(o=>`<button class="answer-btn" data-v="${o}" onclick="checkDatePick(this)">${o}</button>`).join('')}</div><p class="time-hint">Data ma układ: dzień.miesiąc.rok.</p>`;
+  timeEl('timeActions').innerHTML = '';
+}
+function checkDatePick(btn){
+  if (state.locked) return;
+  const ok = btn.dataset.v === state.timeCur.correct;
+  document.querySelectorAll('#timeQuestionArea .answer-btn').forEach(b => { b.disabled = true; if (b.dataset.v === state.timeCur.correct) b.classList.add('correct'); });
+  if (!ok) btn.classList.add('wrong');
+  timeResult(ok, state.timeCur.correct, ok ? '' : 'Spójrz na kolejność: dzień, miesiąc, rok.');
+}
+
+function buildTimeReading(level){
+  const trueH = timeRi(0,23);
+  const m = level === 'easy' ? timePick([0,30]) : timePick([0,5,10,15,20,25,30,35,40,45,50,55]);
+  const hard = level !== 'easy' && Math.random() < .45;
+  const dial = hard ? timePick(['arabic','roman','minimal','quarter']) : 'arabic';
+  const s = hard && Math.random() < .45 ? timeRi(0,59) : null;
+  state.timeCur = {trueH,m,hard};
+  const per = hard ? `<span class="time-period">${timePeriodOf(trueH)}</span>` : '';
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Którą godzinę pokazuje zegar?${per}</div><div class="time-clock-area">${timeClockSVG({h:trueH,m,s,dial})}</div>${timeInputs()}${hard ? '<p class="time-hint">W tym pytaniu wpisz godzinę w formacie 24h.</p>' : '<p class="time-hint">Możesz wpisać np. 8:30 albo 20:30 — obie odpowiedzi są dobre.</p>'}`;
+  timeEl('timeActions').innerHTML = `<button class="time-big-btn" onclick="checkTimeReading()">Sprawdź ✓</button>`;
+  wireTimeInputs(checkTimeReading);
+}
+function checkTimeReading(){
+  if (state.locked) return;
+  const a = readTimeInputs();
+  if (!a) { playSound('wrong'); timeEl('timeQuestionArea').classList.add('shake'); setTimeout(()=>timeEl('timeQuestionArea').classList.remove('shake'),400); return; }
+  const {trueH,m,hard} = state.timeCur;
+  const ok = a.m === m && (hard ? a.h === trueH : a.h % 12 === trueH % 12);
+  const dialH = trueH % 12 === 0 ? 12 : trueH % 12;
+  const explain = `Mała wskazówka pokazuje godzinę ${dialH}, a duża stoi na ${m === 0 ? 'pełnej godzinie' : m + ' minutach'}.${hard ? ` Skoro to ${timePeriodOf(trueH)}, zapis 24h to ${timePad(trueH)}:${timePad(m)}.` : ''}`;
+  timeResult(ok, hard ? `${timePad(trueH)}:${timePad(m)}` : `${dialH}:${timePad(m)}`, ok ? '' : explain);
+}
+
+function buildTimePick(level){
+  const trueH = timeRi(0,23), m = level === 'easy' ? timePick([0,30]) : timePick([0,5,10,15,20,25,30,35,40,45,50,55]);
+  state.timeCur = {trueH,m};
+  const face = timePick(TIME_FACES);
+  const correct = {h:trueH,m,dial:'arabic',size:128,face};
+  const haC = (trueH % 12) * 30 + m * .5, maC = m * 6;
+  const dis = [];
+  if (Math.abs(haC - maC) > 15) dis.push({angles:{ha:maC, ma:haC}, dial:'arabic', size:128, face, h:0, m:0});
+  else dis.push({h:(trueH+2)%24, m, dial:'arabic', size:128, face});
+  const alt = Math.random() < .5 ? {h:(trueH+1)%24,m} : {h:trueH,m:(m+timeRi(2,4)*5)%60};
+  dis.push({h:alt.h,m:alt.m,dial:'arabic',size:128,face});
+  const opts = shuffle([{c:true,o:correct},{c:false,o:dis[0]},{c:false,o:dis[1]}]);
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Który zegar pokazuje tę samą godzinę?</div>${timeDigitalHTML(trueH,m)}<div class="time-picks">${opts.map(x=>`<button class="time-pick" data-c="${x.c?1:0}" onclick="checkTimePick(this)">${timeClockSVG(x.o)}</button>`).join('')}</div><p class="time-hint">Pamiętaj: na tarczy ${timePad(trueH)} to ${trueH%12===0?12:trueH%12}.</p>`;
+  timeEl('timeActions').innerHTML = '';
+}
+function checkTimePick(btn){
+  if (state.locked) return;
+  const ok = btn.dataset.c === '1';
+  document.querySelectorAll('.time-pick').forEach(p => { if (p.dataset.c === '1') p.classList.add('right'); });
+  if (!ok) btn.classList.add('wrong');
+  const {trueH,m} = state.timeCur;
+  const dialH = trueH % 12 === 0 ? 12 : trueH % 12;
+  timeResult(ok, `${timePad(trueH)}:${timePad(m)}`, ok ? '' : `${timePad(trueH)}:${timePad(m)} to na tarczy godzina ${dialH} i ${m} minut.`);
+}
+
+function buildTimeReverse(){
+  const trueH = timeRi(0,22), m = timeRandMinute(), add = timePick([5,10,15,30]);
+  const tot = trueH * 60 + m + add, nh = Math.floor(tot / 60) % 24, nm = tot % 60;
+  state.timeCur = {nh,nm,add,trueH,m};
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Która godzina będzie za <span class="time-period">${add} minut</span>?</div><div class="time-clock-area">${timeClockSVG({h:trueH,m,dial:'arabic'})}</div>${timeInputs()}<p class="time-hint">Najpierw odczytaj godzinę, potem dodaj minuty.</p>`;
+  timeEl('timeActions').innerHTML = `<button class="time-big-btn" onclick="checkTimeReverse()">Sprawdź ✓</button>`;
+  wireTimeInputs(checkTimeReverse);
+}
+function checkTimeReverse(){
+  if (state.locked) return;
+  const a = readTimeInputs();
+  if (!a) { playSound('wrong'); return; }
+  const {nh,nm,add,trueH,m} = state.timeCur;
+  const ok = a.m === nm && a.h % 12 === nh % 12;
+  const dialH = nh % 12 === 0 ? 12 : nh % 12;
+  timeResult(ok, `${dialH}:${timePad(nm)}`, ok ? '' : `Zegar pokazuje ${trueH%12===0?12:trueH%12}:${timePad(m)}. Po dodaniu ${add} minut mamy ${dialH}:${timePad(nm)}.`);
+}
+
+function buildTimeSet(level){
+  const trueH = timeRi(0,23), m = level === 'easy' ? timePick([0,30]) : timePick([0,5,10,15,20,25,30,35,40,45,50,55]);
+  state.timeCur = {trueH,m};
+  TIME_SET.h = 0; TIME_SET.m = 0; TIME_SET.drag = null;
+  timeEl('timeQuestionArea').innerHTML = `<div class="time-title">Ustaw wskazówki tak, żeby zegar pokazał:</div>${timeDigitalHTML(trueH,m)}<div class="time-clock-area" id="timeIClockWrap">${timeClockSVG({h:12,m:0,dial:'arabic',size:300,interactive:true,idPrefix:'timeIc',face:TIME_FACES[0]})}</div><p class="time-hint">Złap wskazówkę i przeciągnij ją palcem lub myszką. Krótka = godziny, długa = minuty.</p>`;
+  timeEl('timeActions').innerHTML = `<button class="time-big-btn" onclick="checkTimeSet()">Sprawdź ✓</button>`;
+  wireTimeIClock();
+}
+function setTimeAngles(){
+  const ha = (TIME_SET.h % 12) * 30 + TIME_SET.m * .5, ma = TIME_SET.m * 6;
+  const hh = timeEl('timeIc-hh'), mh = timeEl('timeIc-mh');
+  if (hh) hh.setAttribute('transform', `rotate(${ha} 100 100)`);
+  if (mh) mh.setAttribute('transform', `rotate(${ma} 100 100)`);
+}
+function timePtAngle(svg,ev){
+  const r = svg.getBoundingClientRect();
+  const x = (ev.clientX-r.left)/r.width*200-100;
+  const y = (ev.clientY-r.top)/r.height*200-100;
+  return {a:(Math.atan2(x,-y)*180/Math.PI+360)%360, d:Math.hypot(x,y)};
+}
+function timeAngDist(a,b){ const d = Math.abs(a-b)%360; return d>180 ? 360-d : d; }
+function wireTimeIClock(){
+  const svg = timeEl('timeIc');
+  if (!svg) return;
+  svg.addEventListener('pointerdown', ev => {
+    if (state.locked) return;
+    ev.preventDefault();
+    const p = timePtAngle(svg,ev);
+    const ha = (TIME_SET.h % 12) * 30 + TIME_SET.m * .5, ma = TIME_SET.m * 6;
+    const dh = timeAngDist(p.a,ha), dm = timeAngDist(p.a,ma);
+    TIME_SET.drag = Math.abs(dh-dm) < 18 ? (p.d < 52 ? 'h' : 'm') : (dh < dm ? 'h' : 'm');
+    svg.setPointerCapture(ev.pointerId);
+    moveTimeHand(p);
+  });
+  svg.addEventListener('pointermove', ev => {
+    if (!TIME_SET.drag || state.locked) return;
+    ev.preventDefault();
+    moveTimeHand(timePtAngle(svg,ev));
+  });
+  const stop = () => { TIME_SET.drag = null; };
+  svg.addEventListener('pointerup', stop);
+  svg.addEventListener('pointercancel', stop);
+}
+function moveTimeHand(p){
+  if (TIME_SET.drag === 'm') {
+    const nm = Math.round(p.a / 6) % 60;
+    if (TIME_SET.m > 45 && nm < 15) TIME_SET.h = (TIME_SET.h + 1) % 12;
+    if (TIME_SET.m < 15 && nm > 45) TIME_SET.h = (TIME_SET.h + 11) % 12;
+    TIME_SET.m = nm;
+  } else {
+    TIME_SET.h = ((Math.round(p.a / 30 - TIME_SET.m / 60)) % 12 + 12) % 12;
+  }
+  setTimeAngles();
+}
+function checkTimeSet(){
+  if (state.locked) return;
+  const {trueH,m} = state.timeCur;
+  const ok = TIME_SET.m === m && TIME_SET.h % 12 === trueH % 12;
+  if (!ok) { TIME_SET.h = trueH % 12; TIME_SET.m = m; setTimeAngles(); }
+  const dialH = trueH % 12 === 0 ? 12 : trueH % 12;
+  timeResult(ok, `${timePad(trueH)}:${timePad(m)}`, ok ? '' : `${timePad(trueH)}:${timePad(m)} to na tarczy: mała wskazówka ${m>0?'za godziną':'na godzinie'} ${dialH}, duża na ${m===0?'12':'minucie '+m}.`);
+}
 
 // ===========================
 // KONIEC GRY
@@ -2705,14 +4667,28 @@ function endGame(gameOver) {
   if (!stats.modeGames) stats.modeGames = {};
   if (!stats.mathRangeGames) stats.mathRangeGames = { math_0_50: 0, math_50_100: 0, math_0_100: 0 };
   if (!stats.mathModeGames) stats.mathModeGames = {};
+  if (!stats.mathTopicGames) stats.mathTopicGames = {};
+  if (!stats.polishModeGames) stats.polishModeGames = {};
+  if (!stats.polishChapterModeGames) stats.polishChapterModeGames = {};
   if (!gameOver) {
     if (state.subject === 'math') {
-      stats.mathRangeGames[state.mathRange] = (stats.mathRangeGames[state.mathRange] || 0) + 1;
-      stats.mathModeGames[state.mathMode || state.mode || 'choose'] = (stats.mathModeGames[state.mathMode || state.mode || 'choose'] || 0) + 1;
+      const topic = state.mathTopic || (state.mode === 'time' ? 'time' : 'multiplication');
+      const range = legacyRangeToNew(state.mathRange || '0_50');
+      stats.mathTopicGames[topic] = (stats.mathTopicGames[topic] || 0) + 1;
+      if (topic !== 'time') {
+        const rKey = mathRangeKey(topic, range);
+        stats.mathRangeGames[rKey] = (stats.mathRangeGames[rKey] || 0) + 1;
+      }
+      const mKey = topic === 'time' ? ('time_' + (state.timeVariant || 'mixed')) : mathModeKey(topic, state.mathMode || state.mode || 'choose');
+      stats.mathModeGames[mKey] = (stats.mathModeGames[mKey] || 0) + 1;
     } else if (state.mode === 'speech' || state.mode === 'speechHard') {
       stats.modeGames[state.mode] = (stats.modeGames[state.mode] || 0) + 1;
+      stats.polishModeGames[state.mode] = (stats.polishModeGames[state.mode] || 0) + 1;
     } else {
       stats.chapterGames[state.chapter] = (stats.chapterGames[state.chapter] || 0) + 1;
+      stats.polishModeGames[state.mode] = (stats.polishModeGames[state.mode] || 0) + 1;
+      const cmKey = state.chapter + '_' + state.mode;
+      stats.polishChapterModeGames[cmKey] = (stats.polishChapterModeGames[cmKey] || 0) + 1;
     }
   }
   saveStats();
@@ -2736,11 +4712,11 @@ function endGame(gameOver) {
   } else if (ratio >= 0.9) {
     stars = '⭐⭐⭐'; emoji = '🏆';
     title = `Niesamowite, ${playerName}!`;
-    message = state.subject === 'math' ? 'Jesteś prawdziwym mistrzem mnożenia!' : 'Jesteś prawdziwym mistrzem ortografii!';
+    message = state.subject === 'math' ? 'Jesteś prawdziwym mistrzem matematyki!' : 'Jesteś prawdziwym mistrzem ortografii!';
   } else if (ratio >= 0.7) {
     stars = '⭐⭐'; emoji = '🌟';
     title = `Świetnie, ${playerName}!`;
-    message = state.subject === 'math' ? 'Bardzo dobry wynik! Tabliczka mnożenia zaczyna się kłaniać.' : 'Bardzo dobry wynik! Jeszcze odrobinę i osiągniesz mistrzostwo.';
+    message = state.subject === 'math' ? 'Bardzo dobry wynik! Liczby zaczynają się kłaniać.' : 'Bardzo dobry wynik! Jeszcze odrobinę i osiągniesz mistrzostwo.';
   } else if (ratio >= 0.5) {
     stars = '⭐⭐'; emoji = '🎉';
     title = `Dobra robota, ${playerName}!`;
@@ -2773,19 +4749,118 @@ function endGame(gameOver) {
 }
 
 
+
+
+// ===========================
+// SUBTELNE DEKORACJE STARTU
+// ===========================
+function decorDistance(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+function pickDecorPositions(count, zones, minDistance) {
+  const points = [];
+  const pool = zones.slice().sort(() => Math.random() - 0.5);
+  for (const z of pool) {
+    for (let attempt = 0; attempt < 18; attempt++) {
+      const p = {
+        x: z.x1 + Math.random() * (z.x2 - z.x1),
+        y: z.y1 + Math.random() * (z.y2 - z.y1)
+      };
+      if (points.every(e => decorDistance(e, p) >= minDistance)) {
+        points.push(p);
+        break;
+      }
+    }
+    if (points.length >= count) break;
+  }
+  return points;
+}
+function pickPanelStarPositions(panel, count) {
+  const w = Math.max(panel.clientWidth || 0, 1);
+  const h = Math.max(panel.clientHeight || 0, 1);
+  const safe = Math.max(58, Math.min(w, h) * 0.085);
+  const starSize = 38;
+  const zones = [
+    { x1: safe, x2: w * 0.34, y1: safe, y2: h * 0.27 },
+    { x1: w * 0.62, x2: w - safe - starSize, y1: safe, y2: h * 0.30 },
+    { x1: safe, x2: w * 0.34, y1: h * 0.34, y2: h * 0.58 },
+    { x1: w * 0.66, x2: w - safe - starSize, y1: h * 0.35, y2: h * 0.58 },
+    { x1: safe, x2: w * 0.34, y1: h * 0.66, y2: h - safe - starSize },
+    { x1: w * 0.64, x2: w - safe - starSize, y1: h * 0.66, y2: h - safe - starSize },
+    { x1: w * 0.42, x2: w * 0.58, y1: safe, y2: h * 0.20 }
+  ].map(z => ({
+    x1: Math.max(safe, Math.min(w - safe - starSize, z.x1)),
+    x2: Math.max(safe, Math.min(w - safe - starSize, z.x2)),
+    y1: Math.max(safe, Math.min(h - safe - starSize, z.y1)),
+    y2: Math.max(safe, Math.min(h - safe - starSize, z.y2))
+  })).filter(z => z.x2 > z.x1 && z.y2 > z.y1);
+  return pickDecorPositions(count, zones, 96);
+}
+function placeStartDecorations() {
+  const gate = document.getElementById('accessGate');
+  if (!gate || !gate.classList.contains('active')) return;
+
+  const stars = Array.from(gate.querySelectorAll('.start-sparkle'));
+  const starPositions = pickPanelStarPositions(gate, stars.length);
+  stars.forEach((star, idx) => {
+    const p = starPositions[idx];
+    if (!p) return;
+    star.classList.remove('visible');
+    window.setTimeout(() => {
+      star.style.left = Math.round(p.x) + 'px';
+      star.style.top = Math.round(p.y) + 'px';
+      star.style.setProperty('--r', Math.round(Math.random() * 70) + 'deg');
+      star.classList.add('visible');
+    }, 120 + idx * 220);
+    window.setTimeout(() => star.classList.remove('visible'), 3100 + idx * 230);
+  });
+
+  const icons = Array.from(document.querySelectorAll('.ambient-icon'));
+  const iconZones = [
+    { x1: 7, x2: 24, y1: 12, y2: 35 },
+    { x1: 76, x2: 91, y1: 13, y2: 38 },
+    { x1: 7, x2: 25, y1: 60, y2: 84 },
+    { x1: 75, x2: 91, y1: 60, y2: 84 },
+    { x1: 23, x2: 35, y1: 8, y2: 18 },
+    { x1: 62, x2: 79, y1: 80, y2: 92 }
+  ].sort(() => Math.random() - 0.5);
+  icons.forEach((icon, idx) => {
+    const z = iconZones[idx % iconZones.length];
+    icon.classList.remove('visible');
+    window.setTimeout(() => {
+      icon.style.left = (z.x1 + Math.random() * (z.x2 - z.x1)).toFixed(1) + '%';
+      icon.style.top = (z.y1 + Math.random() * (z.y2 - z.y1)).toFixed(1) + '%';
+      icon.classList.add('visible');
+    }, 260 + idx * 360);
+    window.setTimeout(() => icon.classList.remove('visible'), 3600 + idx * 310);
+  });
+}
+function startAccessGateDecorations() {
+  placeStartDecorations();
+  if (!window.accessGateDecorTimer) {
+    window.accessGateDecorTimer = window.setInterval(placeStartDecorations, 6200);
+  }
+}
+
 // ===========================
 // START
 // ===========================
-if (playerName) {
-  document.getElementById('greetingName').textContent = playerName;
-  const subjectName = document.getElementById('subjectGreetingName');
-  if (subjectName) subjectName.textContent = playerName;
-  updateHomeStats();
-  showScreen('subjectSelect');
-} else {
-  showScreen('welcome');
-  setTimeout(() => document.getElementById('playerNameInput').focus(), 100);
-}
+(function bootGame() {
+  const savedMode = localStorage.getItem('mistrzStorageMode') || 'unset';
+  gameStorageMode = savedMode;
+  if (playerName) {
+    document.getElementById('greetingName').textContent = playerName;
+    const subjectName = document.getElementById('subjectGreetingName');
+    if (subjectName) subjectName.textContent = playerName;
+    updateHomeStats();
+  }
+  if (savedMode === 'cloud' && cloudSession.nickKey) {
+    setSyncStatus(navigator.onLine ? '☁️ Konto zapamiętane. Możesz wejść przez „Zaloguj” albo grać lokalnie.' : '📴 Brak internetu. Możesz grać bez logowania albo zalogować się z lokalnej kopii.', true);
+  }
+  showScreen('accessGate');
+})();
 
 
   const mathTypeInputEl = document.getElementById('mathTypeInput');
